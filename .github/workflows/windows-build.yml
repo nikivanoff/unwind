@@ -1,0 +1,43 @@
+name: Windows prototype build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Dependencies and bundled public model
+        shell: pwsh
+        run: |
+          npm ci
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r scripts/requirements-windows.txt
+          .\.venv\Scripts\python.exe -m pip download --no-deps --only-binary=:all: --dest runtime/wheels -r scripts/requirements-windows.txt
+          .\.venv\Scripts\python.exe scripts/prepare_runtime.py
+          .\.venv\Scripts\python.exe scripts/prepare_model.py
+      - name: Software tests (no physical BLE proof)
+        shell: pwsh
+        run: |
+          node --test tests/test_core.cjs
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_worker*.py" -v
+          .\runtime\windows\python.exe -I -c "import av, faster_whisper, bleak, cryptography; print('Bundled Windows dependency imports passed')"
+      - name: Package unsigned prototype
+        env:
+          UNWIND_UNSIGNED: '1'
+        run: npm run package:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UnWind-Windows-x64-prototype
+          path: release/*.exe
+          retention-days: 7

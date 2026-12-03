@@ -1,0 +1,34 @@
+node_modules/
+runtime/
+release/
+dist-ui/
+__pycache__/
+*.pyc
+*.log
+.venv/
+venv/
+models/
+*.gguf
+*.enc
+*.source
+*.dpapi
+Thumbs.db
+.vscode/
+.idea/
+release-*/
+docs/screenshots/
+test-results/
+
+# Secrets, tokens and certificates never go in the repo.
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.jks
+*.key
+set-tokens.ps1
+
+# Generated at build time (scripts/calendar-config.cjs); may hold the Google client secret.
+build-config/

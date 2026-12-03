@@ -1,0 +1,86 @@
+{
+  "retrieval": {
+    "passing": [
+      "atlas-list",
+      "bathroom-quote",
+      "biscuit",
+      "book",
+      "budget-nov27",
+      "car-cost",
+      "checklist-due",
+      "checkup-bring",
+      "checkup-when",
+      "crackle",
+      "dana-feedback",
+      "dana-promise",
+      "dana-recent",
+      "dentist",
+      "doctor-name",
+      "dup-cause",
+      "fasting",
+      "filters",
+      "gonogo",
+      "groceries",
+      "hike-pack",
+      "kitchen-length",
+      "kitchen-start",
+      "kitchen-total",
+      "last-luis",
+      "latest-standup",
+      "launch-day",
+      "luis-count",
+      "luis-yesterday",
+      "manager-meetings",
+      "march",
+      "maya-last-week",
+      "medical",
+      "merge-when",
+      "next-episode",
+      "pickup",
+      "quartz",
+      "rent",
+      "ridge-length",
+      "rosa",
+      "sam-nov15",
+      "samples",
+      "sintra",
+      "this-morning",
+      "trail-question",
+      "trip-night",
+      "vacation",
+      "welcome-copy",
+      "yesterday"
+    ],
+    "score": "49/52",
+    "by": {
+      "fact": {
+        "n": 27,
+        "pass": 25
+      },
+      "recency": {
+        "n": 4,
+        "pass": 4
+      },
+      "date": {
+        "n": 6,
+        "pass": 6
+      },
+      "listing": {
+        "n": 2,
+        "pass": 2
+      },
+      "followup": {
+        "n": 2,
+        "pass": 2
+      },
+      "paraphrase": {
+        "n": 4,
+        "pass": 3
+      },
+      "decoy": {
+        "n": 7,
+        "pass": 7
+      }
+    }
+  }
+}

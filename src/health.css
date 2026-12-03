@@ -1,0 +1,69 @@
+/* Pendant health: battery, restarts, recording timeline and firmware log. Follows the app's mint palette. */
+.health{max-width:980px;margin:0 auto;padding-bottom:60px}
+.health-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+.health-card{padding:20px 22px;margin-bottom:16px}
+.health-grid .health-card{margin-bottom:0}
+.health-card .section-heading .badge{margin:0 0 0 auto}
+.health-muted{color:var(--muted);font-size:12.5px;line-height:1.55}
+.health-empty h2{font-size:16px}
+.health .text-button{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--mint-dark);font-size:12.5px;font-weight:600;padding:4px 6px;border-radius:8px;margin-top:8px}
+.health .text-button:hover:not(:disabled){background:#eef7f1}
+.health .icon-button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--white)}
+.health .icon-button:hover:not(:disabled){border-color:var(--mint);background:#f3faf6}
+.battery-now{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.battery-now>strong{font-size:34px;font-weight:650;color:#2c4037;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.battery-now>div{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#3b5145}
+.health-facts{display:flex;gap:22px;margin:0 0 10px}
+.health-facts div{display:flex;flex-direction:column;gap:2px}
+.health-facts dt{font-size:11px;color:var(--muted)}
+.health-facts dd{margin:0;font-size:13px;color:#3b5145;font-variant-numeric:tabular-nums}
+.health-warning{margin:6px 0 12px}
+.battery-chart{margin:8px 0 0}
+.battery-chart svg{width:100%;height:auto;display:block}
+.battery-chart text{font-size:10px;fill:#78837f}
+.battery-chart .grid{stroke:#e5e9e4;stroke-width:1}
+.battery-chart .grid.day{stroke-dasharray:2 3}
+.battery-chart .charge{fill:none;stroke:#2f7a5a;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.battery-chart .charge-dot{fill:#2f7a5a}
+.battery-chart figcaption{font-size:11.5px;color:var(--muted);margin-top:4px}
+.restart-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:330px;overflow:auto}
+.restart-list li{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fbfcfa}
+.restart-list li.abnormal{background:#fff7e8;border-color:#f1dfb8}
+.restart-list li.abnormal svg{color:#a0701f;margin-top:2px}
+.restart-list li div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.restart-list strong{font-size:13px;color:#2f4238}
+.restart-list span{font-size:11.5px;color:var(--muted)}
+.restart-list p{font-size:12px;color:#6d5a2e;line-height:1.5;margin-top:3px}
+.health-daypicker{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;font-weight:600;color:#3b5145}
+.health-daypicker span{min-width:150px;text-align:center}
+.timeline-track{position:relative;height:30px;border-radius:8px;background:repeating-linear-gradient(135deg,#f4f6f3 0 6px,#eef1ed 6px 12px);border:1px solid var(--line);overflow:hidden}
+.timeline-seg{position:absolute;top:0;bottom:0}
+.timeline-seg.recording,.swatch.recording{background:#2f7a5a}
+.timeline-seg.listening,.swatch.listening{background:#a9d6bd}
+.timeline-seg.not_recording,.swatch.not_recording{background:#d3d9d4}
+.timeline-seg.unknown,.swatch.unknown{background:#e9dfc4}
+.timeline-track.audio-track{height:12px;margin-top:4px;border-radius:5px}
+.timeline-seg.audio,.swatch.audio{background:#4f6fa8}
+.timeline-hours{position:relative;height:18px;margin-top:4px;font-size:10.5px;color:var(--muted)}
+.timeline-hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.timeline-hours span:first-child{transform:none}
+.timeline-hours span:last-child{transform:translateX(-100%)}
+.timeline-legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 8px;padding:0;font-size:12px;color:#3b5145}
+.timeline-legend li{display:flex;align-items:center;gap:6px}
+.timeline-legend em{font-style:normal;color:var(--muted)}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid #0000000d}
+.swatch.none{background:repeating-linear-gradient(135deg,#f4f6f3 0 3px,#e3e7e2 3px 6px)}
+.health-note{margin:-8px 0 12px}
+.health-note strong{color:var(--mint-dark);font-weight:600}
+.log-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.log-toolbar .search-field{flex:1;max-width:420px}
+.log-toolbar select{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff}
+.log-list{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;content-visibility:auto}
+.log-list li{display:grid;grid-template-columns:62px 130px 1fr;gap:10px;align-items:baseline;padding:6px 10px;border-bottom:1px solid #f0f3ef;content-visibility:auto;contain-intrinsic-size:auto 30px}
+.log-list li:last-child{border-bottom:0}
+.log-list .badge{margin:0;justify-content:center;font-size:9px;letter-spacing:.3px}
+.log-list time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.log-list code{font-size:12px;color:#33433b;word-break:break-word;white-space:pre-wrap}
+.log-list code b{font-weight:600;color:var(--mint-dark);margin-right:6px}
+@media (max-width:900px){.health-grid{grid-template-columns:1fr}}
+.health-link-card p{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 10px}

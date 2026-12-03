@@ -1,0 +1,137 @@
+{
+  "name": "unwind",
+  "version": "0.3.6",
+  "private": true,
+  "description": "UnWind: a private, local-only Windows app for the Limitless pendant. Copy, transcribe, search and ask about your own recordings.",
+  "author": "UnWind contributors",
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build:ui": "tsc --noEmit && vite build",
+    "start": "electron .",
+    "test": "node --test \"tests/test_*.cjs\"",
+    "prepare:runtime": "python3 scripts/prepare_runtime.py",
+    "package:win": "npm run build:ui && electron-builder --win portable --x64",
+    "package:linux-test": "npm run build:ui && electron-builder --linux dir",
+    "test:desktop": "xvfb-run -a node tests/desktop_smoke.cjs",
+    "prepare:model": "python3 scripts/prepare_model.py",
+    "prepare:llm-engine": "python3 scripts/prepare_llm_engine.py",
+    "package:installer": "npm run build:ui && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "lucide-react": "1.80.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "build": {
+    "appId": "local.pendant.companion",
+    "productName": "UnWind",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "dist-ui/**",
+      "assets/icon.png",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "extraResources": [
+      {
+        "from": "worker",
+        "to": "worker",
+        "filter": [
+          "**/*.py"
+        ]
+      },
+      {
+        "from": "runtime/windows",
+        "to": "python"
+      },
+      {
+        "from": "runtime/models",
+        "to": "models"
+      },
+      {
+        "from": "runtime/llama",
+        "to": "llm-engine"
+      },
+      {
+        "from": "docs/licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "docs/GETTING_STARTED.md",
+        "to": "GETTING_STARTED.md"
+      },
+      {
+        "from": "docs/USER_GUIDE.md",
+        "to": "USER_GUIDE.md"
+      },
+      {
+        "from": "build-config/calendar-oauth.json",
+        "to": "calendar-oauth.json"
+      },
+      {
+        "from": "docs/DEPENDENCIES.json",
+        "to": "DEPENDENCIES.json"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "UnWind-${version}-${arch}-Setup.${ext}",
+      "signAndEditExecutable": true,
+      "signtoolOptions": {
+        "publisherName": "Nik Ivanoff",
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "sign": "./scripts/sign-windows.cjs"
+      },
+      "signExts": [
+        "!python.exe",
+        "!pythonw.exe"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "UnWind-${version}-${arch}-Setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "UnWind-${version}-${arch}-Portable.${ext}"
+    },
+    "toolsets": {
+      "nsis": "1.2.1"
+    },
+    "beforePack": "./scripts/calendar-config.cjs"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "playwright": "1.64.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

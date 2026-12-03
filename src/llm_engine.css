@@ -1,0 +1,8 @@
+.llm-engine-settings .engine-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.llm-engine-settings .engine-option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--radius);padding:12px;cursor:pointer;background:var(--white)}
+.llm-engine-settings .engine-option.selected{border-color:var(--mint-dark);box-shadow:0 0 0 1px var(--mint-dark) inset}
+.llm-engine-settings .engine-option strong{display:flex;align-items:center;gap:6px}
+.llm-engine-settings .engine-option small,.llm-engine-settings .storage-row small{display:block;color:var(--muted);margin-top:3px}
+.llm-engine-settings .tier-label{margin:6px 0 10px}
+.llm-engine-settings .button-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.llm-engine-settings .tier-progress{display:flex;align-items:center;gap:8px;margin:10px 0}

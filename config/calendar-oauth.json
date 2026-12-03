@@ -1,0 +1,9 @@
+{
+  "_comment": "OAuth client ids for calendar sync (docs/CALENDAR_SETUP.md). Desktop-app client ids are not secrets. The Google desktop client secret is NOT kept here: the build adds it from UNWIND_GOOGLE_CLIENT_SECRET (scripts/calendar-config.cjs).",
+  "google": {
+    "clientId": "477050058376-4pniuigvrm0sblbt5141kq8vhv5f63nh.apps.googleusercontent.com"
+  },
+  "microsoft": {
+    "clientId": "057e01b6-ad2b-4e03-8d5d-92fd54939c85"
+  }
+}

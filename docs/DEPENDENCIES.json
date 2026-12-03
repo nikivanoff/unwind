@@ -1,0 +1,404 @@
+{
+  "python": {
+    "version": "3.13.17",
+    "source": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip",
+    "sha256": "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"
+  },
+  "wheels": [
+    {
+      "wheel": "anyio-4.16.0-py3-none-any.whl",
+      "sha256": "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+      "Name": "anyio",
+      "Version": "4.16.0",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "av-19.0.2-cp312-abi3-win_amd64.whl",
+      "sha256": "3ce5a1d7b916d13c16ac58f1756f0fee4af2d53f02bc1403e18550b50d375a22",
+      "Name": "av",
+      "Version": "19.0.2",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "bleak-3.1.0-py3-none-any.whl",
+      "sha256": "3cb08e03039f6e477c276252540416b287d4e3de63a86732780ff93a2f6e73ef",
+      "Name": "bleak",
+      "Version": "3.1.0",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "cffi-2.1.1-cp313-cp313-win_amd64.whl",
+      "sha256": "1aa5645c30469b09530c4ebca77ebf8f17618293c58f8549cb1a543a50236e7d",
+      "Name": "cffi",
+      "Version": "2.1.1",
+      "License-Expression": "MIT-0"
+    },
+    {
+      "wheel": "click-8.5.1-py3-none-any.whl",
+      "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+      "Name": "click",
+      "Version": "8.5.1",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "colorama-0.4.6-py2.py3-none-any.whl",
+      "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+      "Name": "colorama",
+      "Version": "0.4.6"
+    },
+    {
+      "wheel": "cryptography-50.0.2-cp311-abi3-win_amd64.whl",
+      "sha256": "7afa5a6602a9f29af1f3a2965f831bae7c9d5d597b7cbb716d41ab3b7d89879c",
+      "Name": "cryptography",
+      "Version": "50.0.2",
+      "License-Expression": "Apache-2.0 OR BSD-3-Clause"
+    },
+    {
+      "wheel": "ctranslate2-4.9.1-cp313-cp313-win_amd64.whl",
+      "sha256": "cccffe88910e2ca5b8383d5ef323734dc03e200f5d3cf9949ece406b72423312",
+      "Name": "ctranslate2",
+      "Version": "4.9.1",
+      "Home-page": "https://opennmt.net",
+      "License": "MIT"
+    },
+    {
+      "wheel": "faster_whisper-1.2.1-py3-none-any.whl",
+      "sha256": "79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7",
+      "Name": "faster-whisper",
+      "Version": "1.2.1",
+      "Home-page": "https://github.com/SYSTRAN/faster-whisper",
+      "License": "MIT"
+    },
+    {
+      "wheel": "filelock-4.3.1-py3-none-any.whl",
+      "sha256": "79e43df8e9fe509cd83a3899a7c186c8077cbbe4d200a1ed3705c2f3bb6bc487",
+      "Name": "filelock",
+      "Version": "4.3.1",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "flatbuffers-25.12.19-py2.py3-none-any.whl",
+      "sha256": "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4",
+      "Name": "flatbuffers",
+      "Version": "25.12.19",
+      "Home-page": "https://google.github.io/flatbuffers/",
+      "License": "Apache 2.0"
+    },
+    {
+      "wheel": "fsspec-2026.9.0-py3-none-any.whl",
+      "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+      "Name": "fsspec",
+      "Version": "2026.9.0",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "h11-0.16.0-py3-none-any.whl",
+      "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+      "Name": "h11",
+      "Version": "0.16.0",
+      "Home-page": "https://github.com/python-hyper/h11",
+      "License": "MIT"
+    },
+    {
+      "wheel": "hf_xet-1.8.0-cp38-abi3-win_amd64.whl",
+      "sha256": "92188598dedc1e1f5609bd718d4db8687a6c89915553912571e2f587892eecec",
+      "Name": "hf-xet",
+      "Version": "1.8.0",
+      "License-Expression": "Apache-2.0"
+    },
+    {
+      "wheel": "httpcore2-2.16.2-py3-none-any.whl",
+      "sha256": "16051ae2a42f776007543f32de9349a317b23d2cbb4e1456b4bac0e88b87419a",
+      "Name": "httpcore2",
+      "Version": "2.16.2",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "httpx2-2.16.2-py3-none-any.whl",
+      "sha256": "f05c13aade4c45dbf1c9060647a1058f0acad62398fad96e741269edb33d46f5",
+      "Name": "httpx2",
+      "Version": "2.16.2",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "huggingface_hub-2.4.0-py3-none-any.whl",
+      "sha256": "42ecfd93ede47bdd333daebbf66a32d7bfe2e18752754fe4d2d4f98a0179d801",
+      "Name": "huggingface_hub",
+      "Version": "2.4.0",
+      "Home-page": "https://github.com/huggingface/huggingface_hub",
+      "License": "Apache-2.0"
+    },
+    {
+      "wheel": "idna-3.20-py3-none-any.whl",
+      "sha256": "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c",
+      "Name": "idna",
+      "Version": "3.20",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "numpy-2.5.5-cp313-cp313-win_amd64.whl",
+      "sha256": "e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68",
+      "Name": "numpy",
+      "Version": "2.5.5",
+      "License-Expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    {
+      "wheel": "onnxruntime-1.32.0-cp313-cp313-win_amd64.whl",
+      "sha256": "c7f9aa98036ba2a47aa041a4a8c6d0a1f7bfe1bde44c131dcd15ce334f2f148d",
+      "Name": "onnxruntime",
+      "Version": "1.32.0",
+      "Home-page": "https://onnxruntime.ai",
+      "License": "MIT License"
+    },
+    {
+      "wheel": "packaging-26.4-py3-none-any.whl",
+      "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "Name": "packaging",
+      "Version": "26.4",
+      "License-Expression": "Apache-2.0 OR BSD-2-Clause"
+    },
+    {
+      "wheel": "protobuf-7.36.2-cp310-abi3-win_amd64.whl",
+      "sha256": "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+      "Name": "protobuf",
+      "Home-page": "https://developers.google.com/protocol-buffers/",
+      "License": "3-Clause BSD License",
+      "Version": "7.36.2"
+    },
+    {
+      "wheel": "pycparser-3.12-py3-none-any.whl",
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+      "Name": "pycparser",
+      "Version": "3.12",
+      "License-Expression": "BSD-3-Clause"
+    },
+    {
+      "wheel": "pyyaml-6.0.4-cp313-cp313-win_amd64.whl",
+      "sha256": "0a3a351f04dc124f9357512bdb80ac37cd1750cf1371da33e7cbb96d80ac865f",
+      "Name": "PyYAML",
+      "Version": "6.0.4",
+      "Home-page": "https://pyyaml.org/",
+      "License": "MIT"
+    },
+    {
+      "wheel": "tokenizers-0.23.3-cp310-abi3-win_amd64.whl",
+      "sha256": "1f0823bb00c5fdc98e487354d54dd55a03848d61a1a0bf29a68c77f24f3b26c3",
+      "Name": "tokenizers",
+      "Version": "0.23.3"
+    },
+    {
+      "wheel": "tqdm-4.70.1-py3-none-any.whl",
+      "sha256": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73",
+      "Name": "tqdm",
+      "Version": "4.70.1",
+      "License": "MPL-2.0 AND MIT"
+    },
+    {
+      "wheel": "truststore-0.10.5-py3-none-any.whl",
+      "sha256": "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c",
+      "Name": "truststore",
+      "Version": "0.10.5",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "typing_extensions-4.16.0-py3-none-any.whl",
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "Name": "typing_extensions",
+      "Version": "4.16.0",
+      "License-Expression": "PSF-2.0"
+    },
+    {
+      "wheel": "winrt_runtime-4.2.1-cp313-cp313-win_amd64.whl",
+      "sha256": "63c1105fd84c96e5db9757364333645d4f5cfe56907d40538a1bb3b19394c32c",
+      "Name": "winrt-runtime",
+      "Version": "4.2.1",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_devices_bluetooth-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "e39bcddf747396e2da78cb8c3d00c3e51214e5f1a9dc213fc009434c5264bbea",
+      "Name": "winrt-Windows.Devices.Bluetooth",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_devices_bluetooth_advertisement-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "ddf2b1bd17e92a63c892273fceb2a4aba3263123cba7be979b51e93ff7d7e32c",
+      "Name": "winrt-Windows.Devices.Bluetooth.Advertisement",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_devices_bluetooth_genericattributeprofile-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "3e95b316a941106fd8193dead1a31e6abf9f118efceb58da2388e943fcf5f6d8",
+      "Name": "winrt-Windows.Devices.Bluetooth.GenericAttributeProfile",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_devices_enumeration-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "0d76f1961bede3dfaf92939ca16edb882daa97bf6481e2dadc8174fec64e7a7e",
+      "Name": "winrt-Windows.Devices.Enumeration",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_devices_radios-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "466c47b468c381192218a6f8744d3f2966b43acd710f004bb8a4b4e4e1bcbf88",
+      "Name": "winrt-Windows.Devices.Radios",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_foundation-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "0669de7ce480806a0f9a46d005837799e37f1738911b54c4bc04788b37974e69",
+      "Name": "winrt-Windows.Foundation",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_foundation_collections-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "0401c1b6ed512d1fdad8ba1571698e9000ebee6a69781db9a01994ffcc54a503",
+      "Name": "winrt-Windows.Foundation.Collections",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    },
+    {
+      "wheel": "winrt_windows_storage_streams-4!10.0.28000.2957-py3-none-any.whl",
+      "sha256": "e113832320f2e7f8b09cedfb400cb7eaf0ac769ad1f2038ddbe88801497916c4",
+      "Name": "winrt-Windows.Storage.Streams",
+      "Version": "4!10.0.28000.2957",
+      "License-Expression": "MIT"
+    }
+  ],
+  "notes": "Target binaries assembled on Linux. Transcription requires the supported Microsoft Visual C++ v14 x64 Redistributable (MSVCP runtime not bundled). Windows launch/WinRT/device tests remain required.",
+  "llamaCpp": {
+    "name": "llama.cpp llama-server",
+    "version": "v1.1.0",
+    "build": "b12774",
+    "license": "MIT",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/download/b12774/llama-b12774-bin-win-vulkan-x64.zip",
+    "sha256": "d29a16265d26ef7598209caaf1a544cbfa6abe2858c24b0ce4ae6bff87a76f22",
+    "licenseSource": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b12774/LICENSE",
+    "bundledAs": "resources/llm-engine",
+    "files": [
+      {
+        "file": "llama-server.exe",
+        "bytes": 10240,
+        "sha256": "e5c47db6b4fe11fab4892da887d77afe358e1b3f90f0425307972d4711ab6da3"
+      },
+      {
+        "file": "llama-server-impl.dll",
+        "bytes": 9923584,
+        "sha256": "db162747c9b0936f41a8d907e7ef6020b7431c5b0cff779754a0125f62719dd9"
+      },
+      {
+        "file": "llama-common.dll",
+        "bytes": 8748032,
+        "sha256": "842187e84dd1dbf1c6c810b4f61807cd23c006dcc6fe2761b9059237cd841599"
+      },
+      {
+        "file": "llama.dll",
+        "bytes": 4271104,
+        "sha256": "99cce170a625d228983c3fa7fc3429ffc41779c3f8839883611a5d57d27531bb"
+      },
+      {
+        "file": "mtmd.dll",
+        "bytes": 3052032,
+        "sha256": "c03b6d1fc850d9a345cb4e554aaac2dc1b4cdc05ac1f819e07dac473a93aa70e"
+      },
+      {
+        "file": "ggml.dll",
+        "bytes": 78848,
+        "sha256": "3def3e6741d886efd04c541f27549000517f43ea27e87bd6dba4618d8c094657"
+      },
+      {
+        "file": "ggml-base.dll",
+        "bytes": 849920,
+        "sha256": "3a8cfdb34d404cb2ec844a184e857b60336de407ca018ec37b3c10882eb59a67"
+      },
+      {
+        "file": "ggml-vulkan.dll",
+        "bytes": 44961280,
+        "sha256": "23d10ae741b1308edef82cf09129ce1591d661949b007014c2f8c83644e90597"
+      },
+      {
+        "file": "libomp.dll",
+        "bytes": 856064,
+        "sha256": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40"
+      },
+      {
+        "file": "ggml-cpu-alderlake.dll",
+        "bytes": 1502720,
+        "sha256": "2246b3d61947cc77fc8c053bcd0015dfff39d1ebb38b9c7a75c40caec666fb53"
+      },
+      {
+        "file": "ggml-cpu-cannonlake.dll",
+        "bytes": 1737728,
+        "sha256": "ef40121189b72020aec77e67a2388fec76088a9068b2ff2de0ac3ea2c06f2661"
+      },
+      {
+        "file": "ggml-cpu-cascadelake.dll",
+        "bytes": 1706496,
+        "sha256": "581897158c338521d2d685c37f2fd194c6074eb444fc50b20f1f6527b0045a5d"
+      },
+      {
+        "file": "ggml-cpu-cooperlake.dll",
+        "bytes": 1715712,
+        "sha256": "4f7f463c14f1ca6d16e8c6a2b2f957809b9e4be37c005918b2d97a3fb196111d"
+      },
+      {
+        "file": "ggml-cpu-haswell.dll",
+        "bytes": 1508352,
+        "sha256": "f06fd1895b6b0af11fc0112f4d690aa317826261202d6aa891f17c6720e61c8e"
+      },
+      {
+        "file": "ggml-cpu-icelake.dll",
+        "bytes": 1715200,
+        "sha256": "b0ea1fb51cce3cdc3c370109ee23c485e256b77f8326c7b8d29fc6c51cb3871a"
+      },
+      {
+        "file": "ggml-cpu-ivybridge.dll",
+        "bytes": 1376768,
+        "sha256": "a1b2e99f4ee0c4028d29c7ae9e08773f5a5402a064f03fc503a143f8e38ea8aa"
+      },
+      {
+        "file": "ggml-cpu-piledriver.dll",
+        "bytes": 1371136,
+        "sha256": "7a8191c82bd64fe1bcd0cc95675ba6af7094f07de07eb55192805515fedc5b0a"
+      },
+      {
+        "file": "ggml-cpu-sandybridge.dll",
+        "bytes": 1346048,
+        "sha256": "a0fefbd9bb2ef138075bc012f5dd6c88fbe820898636b1fc14f1aca3bbe7ee03"
+      },
+      {
+        "file": "ggml-cpu-sapphirerapids.dll",
+        "bytes": 1994752,
+        "sha256": "dd4947f2c500038444de4e2d202c3d54a9f10bbc3ca662351082cf910c3e4d19"
+      },
+      {
+        "file": "ggml-cpu-skylakex.dll",
+        "bytes": 1729024,
+        "sha256": "13d486e0a15fd3d7523914435809595b9f808f6e188456e612874e2f40b037fd"
+      },
+      {
+        "file": "ggml-cpu-sse42.dll",
+        "bytes": 968704,
+        "sha256": "fe3ac0798aa2ffa711fc2ef5b62f2fdd701cf0a53f76df58b61c2bd7abffd9ca"
+      },
+      {
+        "file": "ggml-cpu-x64.dll",
+        "bytes": 961536,
+        "sha256": "9f2c6a8b87f24f03bbde96a50cbe6587e91752614b171ca505d6c7f92c06aba3"
+      },
+      {
+        "file": "ggml-cpu-zen4.dll",
+        "bytes": 1724416,
+        "sha256": "85e8f1b7aff02fbfece3eea7cfa14ea076ff2862fd4805fee4eeb6b784a3f665"
+      }
+    ],
+    "includes": "libomp.dll (LLVM OpenMP, Apache-2.0 WITH LLVM-exception)",
+    "models": "Not bundled. Downloaded on first use with consent from pinned Hugging Face revisions and checked by SHA-256; see electron/llm_engine.cjs."
+  }
+}

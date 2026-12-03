@@ -1,0 +1,7 @@
+.meeting-live{display:inline-flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:#fdecec;border:1px solid #f1b8b8;color:#8a1f1f;font-size:14px}
+.meeting-live .meeting-clock{font-variant-numeric:tabular-nums;font-weight:600}
+.meeting-dot{width:10px;height:10px;border-radius:50%;background:#d93025;animation:meeting-pulse 1.4s ease-in-out infinite}
+@keyframes meeting-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.meeting-modal .meeting-options{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.meeting-modal .meeting-note{font-size:13px;color:var(--muted,#5b6b62);margin:10px 0 0}
+.speaker-local{font-size:12px;font-weight:600;color:var(--muted,#5b6b62);margin-right:6px}

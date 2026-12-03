@@ -1,0 +1,21 @@
+/* Protect recordings on the pendant: recovery key flow. */
+.encryption-settings p{font-size:11px;line-height:1.7}
+.recovery-flow{border:1px solid #e0e8d5;border-radius:8px;padding:12px 14px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.recovery-flow h3{display:flex;align-items:center;gap:6px;margin:0;font-size:13px}
+.recovery-key{display:grid;grid-template-columns:repeat(4,max-content);gap:6px 12px;font-family:ui-monospace,Consolas,monospace;font-size:15px;letter-spacing:.08em;user-select:all;background:#f7faf3;border-radius:6px;padding:10px 12px}
+.check-row{display:flex;align-items:center;gap:8px;font-size:11px}
+.recovery-input{font-family:ui-monospace,Consolas,monospace;width:100%;resize:vertical}
+.auto-connect-summary.warn{color:#a55447}
+
+/* Transcription tier panel (Settings → Local transcription) */
+.tier-panel{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:#f6faf7;display:flex;flex-direction:column;gap:6px}
+.tier-panel.tier-basic{background:#fff9ec;border-color:#f0e2bf}
+.tier-panel .tier-head{display:flex;align-items:center;gap:8px}
+.tier-panel p{margin:0;font-size:13px}
+.tier-panel .tier-machine,.tier-panel .tier-privacy{color:var(--muted,#5b6b62);font-size:12px}
+.tier-panel .tier-progress{display:flex;align-items:center;gap:8px;font-size:13px}
+.tier-panel .button{align-self:flex-start}
+
+.tier-upgrade{margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#e5e9e6);display:flex;flex-direction:column;gap:6px}
+.tier-upgrade p{margin:0}
+.tier-upgrade-row{display:flex;gap:8px;align-items:center}

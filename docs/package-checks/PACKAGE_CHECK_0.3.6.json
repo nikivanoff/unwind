@@ -1,0 +1,23 @@
+{
+  "pass": true,
+  "appVersion": "0.3.6",
+  "sha256": "a20d69f00e868b405cbc14c267ca39c8a3bbd92c8ed886c4ed1d3837917c660f",
+  "bytes": 261461760,
+  "checks": {
+    "nsisArchive": true,
+    "embeddedArchive": true,
+    "amd64ElectronAndPython": true,
+    "exactAppFiles": 30,
+    "exactWorkerSources": 17,
+    "exactRuntimeFiles": 2854,
+    "exactModelFiles": 6,
+    "exactLlmEngineFiles": 23,
+    "amd64LlmEngine": true,
+    "signedFiles": {
+      "runtime/llama/llama-server.exe": "CN=Nik Ivanoff",
+      "UnWind.exe": "CN=Nik Ivanoff",
+      "UnWind-0.3.6-x64-Portable.exe": "CN=Nik Ivanoff"
+    }
+  },
+  "limitation": "Structural verification only. Windows launch, DPAPI and physical BLE/audio are not tested. The system Microsoft C++ x64 runtime prerequisite remains."
+}

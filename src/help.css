@@ -1,0 +1,14 @@
+.help-page{display:grid;grid-template-columns:220px minmax(0,780px);gap:32px;align-items:start}
+.help-toc{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.help-toc strong{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.help-toc a{color:var(--text);text-decoration:none;padding:5px 8px;border-radius:8px}
+.help-toc a:hover{background:#eef7f1;color:var(--mint-dark)}
+.help-toc .button{margin-top:12px;align-self:flex-start}
+.help-body{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:28px 36px;line-height:1.6;font-size:14.5px}
+.help-body h1{font-size:26px;margin:0 0 14px}
+.help-body h2{font-size:19px;margin:28px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
+.help-body h3{font-size:15.5px;margin:18px 0 8px}
+.help-body p{margin:0 0 10px}
+.help-body ul,.help-body ol{margin:0 0 12px;padding-left:22px}
+.help-body li{margin:4px 0}
+.help-body code{background:#f3f6f1;border-radius:5px;padding:1px 5px;font-size:.92em}

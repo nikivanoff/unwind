@@ -1,0 +1,1442 @@
+{
+  "at": "2026-12-03T06:22:03.762Z",
+  "chat": "Qwen3.5-9B-Q4_K_M",
+  "embed": "nomic-embed-text-v1.5.Q4_K_M",
+  "device": "Vulkan1",
+  "questions": 57,
+  "answerScore": "55/57",
+  "by": {
+    "fact": {
+      "n": 27,
+      "pass": 26
+    },
+    "recency": {
+      "n": 4,
+      "pass": 4
+    },
+    "date": {
+      "n": 6,
+      "pass": 6
+    },
+    "listing": {
+      "n": 2,
+      "pass": 2
+    },
+    "followup": {
+      "n": 2,
+      "pass": 2
+    },
+    "paraphrase": {
+      "n": 4,
+      "pass": 3
+    },
+    "decoy": {
+      "n": 7,
+      "pass": 7
+    },
+    "none": {
+      "n": 5,
+      "pass": 5
+    }
+  },
+  "retrieval": "50/52",
+  "citationSupport": "51/52",
+  "refusals": "5/5",
+  "citedWhileRefusing": 3,
+  "medianMs": 10810,
+  "rows": [
+    {
+      "id": "kitchen-total",
+      "cat": "fact",
+      "q": "How much is the kitchen quote?",
+      "mode": "hybrid",
+      "excerpts": 66,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 4,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "18,400"
+        ]
+      },
+      "ms": 14868,
+      "answer": "The kitchen quote is **$18,400** [9].\n\nThis total includes:\n*   New cabinets [10]\n*   Moving the sink to the window [10]\n*   Hauling away the old cabinets [10]\n*   Electrical work for the island (two new outlets and under-cabinet lights) [12]\n*   Butcher block countertops [21]\n\nIf you choose quartz countertops instead of butcher block, the cost would increase by approximately **$1,100** [21]."
+    },
+    {
+      "id": "quartz",
+      "cat": "fact",
+      "q": "How much extra would quartz countertops cost?",
+      "mode": "hybrid",
+      "excerpts": 78,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 2,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "1,100",
+          "eleven hundred"
+        ]
+      },
+      "ms": 10177,
+      "answer": "Quartz countertops would cost an extra $1,100.\n\n*   Luis stated that he initially priced butcher block countertops, but if you want quartz, it adds about eleven hundred dollars to the total [33].\n*   He confirmed he would email an updated quote with both options later that night [39]."
+    },
+    {
+      "id": "kitchen-start",
+      "cat": "fact",
+      "q": "When can the kitchen remodel start?",
+      "mode": "hybrid",
+      "excerpts": 88,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "january"
+        ]
+      },
+      "ms": 5233,
+      "answer": "The kitchen remodel can start in mid-January at the earliest. [43]"
+    },
+    {
+      "id": "kitchen-length",
+      "cat": "fact",
+      "q": "How long will the kitchen remodel take?",
+      "mode": "hybrid",
+      "excerpts": 75,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 2,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "six to seven"
+        ]
+      },
+      "ms": 6750,
+      "answer": "The kitchen remodel will take about six to seven weeks once the materials arrive [32]. The work is scheduled to start in mid-January at the earliest [35]."
+    },
+    {
+      "id": "samples",
+      "cat": "fact",
+      "q": "When is Luis bringing the countertop samples?",
+      "mode": "hybrid",
+      "excerpts": 83,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "thursday"
+        ]
+      },
+      "ms": 9794,
+      "answer": "Luis is bringing the countertop samples on Thursday after 6:00 PM.\n\n*   [67] Luis offers to bring samples to help.\n*   [68] You suggest Thursday evening.\n*   [69] Luis confirms that Thursday after six works for him."
+    },
+    {
+      "id": "pickup",
+      "cat": "fact",
+      "q": "What time is Sam picking me up for the hike?",
+      "mode": "hybrid",
+      "excerpts": 61,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "7:30"
+        ]
+      },
+      "ms": 4932,
+      "answer": "Sam is picking you up at 7:30 for the hike on Saturday [24]."
+    },
+    {
+      "id": "ridge-length",
+      "cat": "fact",
+      "q": "How long is the ridge loop?",
+      "mode": "hybrid",
+      "excerpts": 57,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "nine"
+        ]
+      },
+      "ms": 4848,
+      "answer": "The ridge loop is about nine miles long, with a steady climb for the first three miles [15]."
+    },
+    {
+      "id": "hike-pack",
+      "cat": "fact",
+      "q": "What should I bring on the hike?",
+      "mode": "hybrid",
+      "excerpts": 47,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "sandwich",
+          "thermos",
+          "headlamp"
+        ]
+      },
+      "ms": 10442,
+      "answer": "Based on the conversation with Sam on November 30, you should bring the following items for the Saturday hike:\n\n*   **Sandwiches** [27]\n*   **A thermos** [27]\n*   **A spare headlamp** [30]\n\nAdditionally, you are advised to check the weather forecast on Friday before the hike [28]."
+    },
+    {
+      "id": "checkup-when",
+      "cat": "fact",
+      "q": "When is my check-up now?",
+      "mode": "hybrid",
+      "excerpts": 71,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 6,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "9:15"
+        ]
+      },
+      "ms": 16955,
+      "answer": "Your check-up has been rescheduled to **Thursday at 9:15 AM**.\n\n*   You originally had an appointment on Wednesday at 2:00 PM, but you called to move it [43].\n*   The clinic offered Thursday at 9:15 AM or Monday at 3:00 PM, and you selected Thursday [47][48].\n*   You are instructed to arrive ten minutes early (by 9:05 AM) and bring the intake form emailed to you [49].\n*   You must fast with water only after midnight before the appointment for the blood test [50][51]."
+    },
+    {
+      "id": "fasting",
+      "cat": "fact",
+      "q": "Do I need to fast before the blood test?",
+      "mode": "hybrid",
+      "excerpts": 58,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "midnight"
+        ]
+      },
+      "ms": 5884,
+      "answer": "Yes, you need to fast before the blood test. The clinic instructed you to have nothing but water after midnight on the day of your appointment [52]."
+    },
+    {
+      "id": "doctor-name",
+      "cat": "fact",
+      "q": "Which doctor is my check-up with?",
+      "mode": "hybrid",
+      "excerpts": 87,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "okafor"
+        ]
+      },
+      "ms": 5166,
+      "answer": "Your check-up is with Dr. Okafor [44]."
+    },
+    {
+      "id": "gonogo",
+      "cat": "fact",
+      "q": "When is the Atlas go no-go meeting?",
+      "mode": "hybrid",
+      "excerpts": 84,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "thursday"
+        ]
+      },
+      "ms": 13836,
+      "answer": "The Atlas go/no-go meeting is scheduled for **Thursday at 10:00 AM**.\n\nThis is confirmed in the \"Atlas launch standup\" transcript from Monday, November 30, 2026, where Maya states, \"The go no-go is Thursday at ten, and launch is Friday morning\" [38]. Given that the standup took place on Monday, November 30, the following Thursday would be December 3, 2026."
+    },
+    {
+      "id": "launch-day",
+      "cat": "fact",
+      "q": "When does Atlas launch?",
+      "mode": "hybrid",
+      "excerpts": 66,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 1,
+        "forbidden": [],
+        "hits": [
+          "friday"
+        ]
+      },
+      "ms": 16951,
+      "answer": "Based on the provided excerpts, the Atlas launch is scheduled for **Friday morning**, specifically **Friday, November 30, 2026**.\n\nThis is confirmed by the following details:\n*   On November 26, Maya states the launch is \"a week from Friday\" [6].\n*   On November 30 (Monday), Maya explicitly confirms the schedule: \"The go no-go is Thursday at ten, and launch is Friday morning\" [34].\n*   The launch standup on November 30 notes that the team is \"four days out from the Atlas launch\" [19], which aligns with a Friday launch date."
+    },
+    {
+      "id": "dup-cause",
+      "cat": "fact",
+      "q": "What caused the duplicate entries in the sync bug?",
+      "mode": "hybrid",
+      "excerpts": 52,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "retry",
+          "fired twice"
+        ]
+      },
+      "ms": 4083,
+      "answer": "The duplicate entries were caused by a retry mechanism that fired twice [18]."
+    },
+    {
+      "id": "merge-when",
+      "cat": "fact",
+      "q": "When will Jordan merge the sync fix?",
+      "mode": "hybrid",
+      "excerpts": 48,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 4,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "wednesday"
+        ]
+      },
+      "ms": 11967,
+      "answer": "Jordan will merge the sync fix by Wednesday at the latest.\n\n*   On Monday, November 30, Jordan stated he needed one more day of testing on slow connections before merging [24].\n*   Maya confirmed the merge deadline as Wednesday at the latest [25].\n*   Jordan agreed that Wednesday was fine [26].\n*   The subsequent go/no-go meeting is scheduled for Thursday, implying the merge must happen before then [36]."
+    },
+    {
+      "id": "dana-feedback",
+      "cat": "fact",
+      "q": "What feedback did Dana give me?",
+      "mode": "hybrid",
+      "excerpts": 23,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 5,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "opinion",
+          "launch planning",
+          "first take",
+          "early"
+        ]
+      },
+      "ms": 13805,
+      "answer": "Based on the provided excerpts, Dana gave you the following feedback:\n\n*   **Positive Feedback:** Dana praised how you ran the launch planning, noting that \"people know what is happening and when,\" which she described as difficult given the number of moving parts [8][9].\n*   **Constructive Feedback:** Dana suggested that you tend to hold back your opinion until the end of big meetings, by which time the group has often moved on [11][12]. She advised you to try sharing a \"first take early,\" even if it is rough, as you can always refine it later [14]."
+    },
+    {
+      "id": "dana-promise",
+      "cat": "fact",
+      "q": "What did I promise Dana?",
+      "mode": "hybrid",
+      "excerpts": 82,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "checklist"
+        ]
+      },
+      "ms": 17341,
+      "answer": "Based on the provided excerpts, you made the following promises to Dana:\n\n*   **Onboarding Checklist:** You promised to draft a simple onboarding checklist to address the issue of new teammates being lost in their first week due to a lack of ownership. You committed to sharing this draft with Dana by Friday [55].\n*   **Review Meeting:** You agreed to review the onboarding checklist with Dana together the following week [56].\n*   **Meeting Participation:** You promised to try sharing your first opinion or \"first take\" earlier in big meetings, rather than holding back until the end, specifically mentioning you would try this in Thursday's go/no-go meeting [50]."
+    },
+    {
+      "id": "groceries",
+      "cat": "recency",
+      "q": "What is on my latest grocery list?",
+      "mode": "hybrid",
+      "excerpts": 6,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 4,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "oat milk",
+          "lemon",
+          "spinach",
+          "sourdough",
+          "dish soap",
+          "coffee filter",
+          "salmon"
+        ]
+      },
+      "ms": 9929,
+      "answer": "Your latest grocery list, dated Monday, November 30, 2026, includes:\n\n*   Oat milk\n*   Two lemons\n*   A bag of spinach\n*   Sourdough bread (specifically from the corner bakery)\n*   Dish soap\n*   Coffee filters (size four)\n*   Salmon (intended for Wednesday dinner, contingent on freshness) [1][2][3][4]"
+    },
+    {
+      "id": "filters",
+      "cat": "fact",
+      "q": "What size coffee filters do I need?",
+      "mode": "hybrid",
+      "excerpts": 74,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "four"
+        ]
+      },
+      "ms": 9103,
+      "answer": "You need **number four size** coffee filters.\n\nThis detail is found in the grocery note from Monday, November 30, where you listed items for the run after work: \"Also dish soap, we are almost out, and coffee filters, the number four size.\" [21]"
+    },
+    {
+      "id": "march",
+      "cat": "fact",
+      "q": "Where are we going in March?",
+      "mode": "hybrid",
+      "excerpts": 59,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 6,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "lisbon"
+        ]
+      },
+      "ms": 14120,
+      "answer": "Based on the provided excerpts, you are planning a trip to **Lisbon** in March.\n\n*   The trip is scheduled for the March long weekend and will last four nights [24][26].\n*   The itinerary includes visiting the old town, riding the tram up the hill, a day trip to the coast, and a day in Sintra [26][27][28].\n*   You plan to check flight prices this week and compare guesthouse options with Alex on Friday night to keep the budget sensible [31][33]."
+    },
+    {
+      "id": "sintra",
+      "cat": "fact",
+      "q": "How far is Sintra from Lisbon by train?",
+      "mode": "hybrid",
+      "excerpts": 13,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "forty minutes"
+        ]
+      },
+      "ms": 2050,
+      "answer": "Sintra is forty minutes away from Lisbon by train [5]."
+    },
+    {
+      "id": "trip-night",
+      "cat": "fact",
+      "q": "When is trip planning night?",
+      "mode": "hybrid",
+      "excerpts": 109,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 2,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "friday"
+        ]
+      },
+      "ms": 10144,
+      "answer": "Trip planning night is on **Friday night**.\n\nThis is confirmed in the conversation about the March trip to Lisbon, where you suggest comparing flight and guesthouse options on Friday night over pizza, and Alex agrees, stating, \"Friday night is trip planning night\" [43][44]."
+    },
+    {
+      "id": "guests",
+      "cat": "fact",
+      "q": "Who are the guests for podcast episode twelve?",
+      "mode": "hybrid",
+      "excerpts": 47,
+      "retrieved": false,
+      "missing": [
+        "podcast: cartographer",
+        "podcast: road atlases"
+      ],
+      "pass": false,
+      "score": {
+        "pass": false,
+        "said": true,
+        "supported": true,
+        "exact": false,
+        "cited": 7,
+        "strayCitations": 2,
+        "forbidden": [
+          "engineer"
+        ],
+        "hits": [
+          "trail map",
+          "collector",
+          "atlas"
+        ]
+      },
+      "ms": 24313,
+      "answer": "Based on the provided excerpts, the guests for podcast episode twelve (\"You Are Here\") are:\n\n*   **The engineer who inspects river bridges every spring** (mentioned as the guest for the previous episode, but the brainstorming for episode twelve specifically lists the following):\n    *   **A trail map maker** (referred to as \"Off the Map\" in the summary and discussed in detail in the planning session and evening notes) [4][12][22][45].\n    *   **An atlas collector** (referred to as \"The Glovebox Atlas\" in the summary) [4][12][29].\n\nAdditionally, there is a **bonus wayfinding clip** planned for the episode, though no specific person is named for this segment in the text [4][12][27].\n\nThe planning session explicitly decided on \"two guests, one bonus\" to avoid having too many guests [11][27]. The specific segments planned are childhood maps, the trail map maker, the atlas collector, and phones [4]."
+    },
+    {
+      "id": "studio",
+      "cat": "fact",
+      "q": "Where are we recording the maps episode?",
+      "mode": "hybrid",
+      "excerpts": 50,
+      "retrieved": false,
+      "missing": [
+        "podcast: small studio at the library"
+      ],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": false,
+        "cited": 2,
+        "strayCitations": 1,
+        "forbidden": [],
+        "hits": [
+          "library"
+        ]
+      },
+      "ms": 4356,
+      "answer": "You are recording the maps episode (Episode 12) at the library studio. [5][29]"
+    },
+    {
+      "id": "crackle",
+      "cat": "fact",
+      "q": "What is wrong with Theo's microphone?",
+      "mode": "hybrid",
+      "excerpts": 17,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "crackle",
+          "cable"
+        ]
+      },
+      "ms": 2516,
+      "answer": "Theo's second microphone has a crackle in the cable [13]."
+    },
+    {
+      "id": "next-episode",
+      "cat": "fact",
+      "q": "What is the episode after the maps episode?",
+      "mode": "hybrid",
+      "excerpts": 113,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "your maps",
+          "thirteen",
+          "13"
+        ]
+      },
+      "ms": 12874,
+      "answer": "Based on the provided excerpts, the episode following the maps episode (Episode 12, titled \"You Are Here\") is **Episode 13**, which has the working title **\"Your Maps\"**.\n\nThis is confirmed in excerpt [108], where Theo states, \"That writes itself. Episode thirteen, Your Maps,\" in response to the idea of creating a follow-up episode featuring listener-submitted maps."
+    },
+    {
+      "id": "trail-question",
+      "cat": "fact",
+      "q": "What did I want to ask the trail map maker?",
+      "mode": "hybrid",
+      "excerpts": 113,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 2,
+        "forbidden": [],
+        "hits": [
+          "never draw"
+        ]
+      },
+      "ms": 11537,
+      "answer": "Based on the provided excerpts, you wanted to ask the trail map maker about **the trail they would never draw** [111].\n\nAdditionally, during the brainstorming session, you discussed asking them how they decide which trail gets the bold line and what they leave off on purpose, such as unofficial shortcuts [96][97]."
+    },
+    {
+      "id": "welcome-copy",
+      "cat": "fact",
+      "q": "Who is reading Priya's welcome copy?",
+      "mode": "hybrid",
+      "excerpts": 42,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "you"
+        ]
+      },
+      "ms": 9608,
+      "answer": "You are reading Priya's welcome copy.\n\n*   Priya asked for a second review of the welcome copy on the new onboarding screens [23].\n*   You offered to read it that afternoon after Priya sent the link [24].\n*   You confirmed you would read it after Priya dropped the link in the channel [25]."
+    },
+    {
+      "id": "yesterday",
+      "cat": "date",
+      "q": "What did I do yesterday?",
+      "mode": "keyword",
+      "excerpts": 70,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 21,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "grocer",
+          "atlas",
+          "standup",
+          "hike",
+          "kitchen",
+          "lisbon"
+        ]
+      },
+      "ms": 42934,
+      "answer": "Based on the excerpts provided, which are all dated Monday, November 30, 2026 (yesterday relative to the current date of Tuesday, December 1, 2026), here is what you did:\n\n*   **Created a grocery list:** You recorded a voice note at 8:06 AM listing items for a run after work, including oat milk, lemons, spinach, sourdough, dish soap, coffee filters, and salmon for Wednesday [1][2][3][4].\n*   **Attended a daily standup:** You participated in a standup meeting at 9:30 AM regarding the Atlas launch. You agreed to review Priya's onboarding screens and welcome copy in the afternoon, and you confirmed you would send release notes by Wednesday night [14][17][19].\n*   **Confirmed a hike with Sam:** You texted Sam at 12:41 PM to confirm a Saturday hike on the nine-mile ridge loop. You agreed to be picked up at 7:30 AM, bring sandwiches and a thermos, and pack a spare headlamp [24][25][29][31][35].\n*   **Discussed a kitchen remodel quote:** You spoke with Luis at 3:02 PM about a kitchen remodel quote of $18,400. You confirmed the scope (including electrical work and moving the sink), agreed to wait for samples on Thursday evening, and promised to confirm the project by Friday [36][40][44][53][55].\n*   **Planned a trip to Lisbon:** You had dinner with Alex at 7:14 PM discussing a four-night trip to Lisbon in March. You agreed to check flight prices this week and to compare options with Alex on Friday night [58][59][65][67]."
+    },
+    {
+      "id": "this-morning",
+      "cat": "date",
+      "q": "What happened this morning?",
+      "mode": "keyword",
+      "excerpts": 29,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 21,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "check-up",
+          "clinic",
+          "dana",
+          "feedback"
+        ]
+      },
+      "ms": 25251,
+      "answer": "This morning (Tuesday, December 1, 2026), two main events occurred:\n\n*   **Rescheduled Medical Check-up:** You called Riverside Family Clinic to move a Wednesday 2:00 PM check-up with Dr. Okafor to Thursday at 9:15 AM. The clinic instructed you to arrive ten minutes early, bring an emailed intake form, and fast with water only after midnight for the blood test [1][2][5][6][7][8][9][10][11].\n*   **Feedback 1:1 with Dana:** You had a meeting with Dana where she praised your launch planning but suggested you share your opinions earlier in big meetings rather than waiting until the end [12][14][17][18][20]. You also discussed team onboarding; you noted that new hires feel lost because no one owns the process, so you agreed to draft an onboarding checklist by Friday for a review next week [23][24][25][26][27]. Dana also suggested you take Friday afternoon off after the launch [28][29]."
+    },
+    {
+      "id": "luis-yesterday",
+      "cat": "date",
+      "q": "What did Luis say yesterday?",
+      "mode": "hybrid",
+      "excerpts": 22,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 10,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "18,400"
+        ]
+      },
+      "ms": 28585,
+      "answer": "Based on the conversation recorded on Monday, November 30, 2026 (yesterday), Luis said the following:\n\n*   **Total Cost:** He stated the total quote is $18,400, which includes new cabinets, moving the sink to the window, and hauling away the old materials [3][4].\n*   **Electrical Work:** He confirmed that the price includes two new outlets on the island and under-cabinet lights [6].\n*   **Flooring:** He explained that the existing floor will be protected and only patched where the old island was removed [8].\n*   **Timeline:** He estimated the project will take six to seven weeks once materials arrive, noting that cabinets are the longest lead item (usually three weeks) and that work could realistically start in mid-January [10][11][13].\n*   **Countertops:** He mentioned that he initially priced butcher block but noted that quartz would add about $1,100 to the cost [15].\n*   **Samples:** He agreed to bring countertop samples on Thursday after 6:00 PM to help with the decision [19].\n*   **Next Steps:** He offered to email an updated quote containing both countertop options that night [21]."
+    },
+    {
+      "id": "maya-last-week",
+      "cat": "date",
+      "q": "What did Maya say last week about the launch?",
+      "mode": "hybrid",
+      "excerpts": 13,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 6,
+        "strayCitations": 3,
+        "forbidden": [],
+        "hits": [
+          "scope"
+        ]
+      },
+      "ms": 20762,
+      "answer": "Based on the excerpts from last week (November 26–27, 2026), Maya made the following statements regarding the Atlas launch:\n\n*   **Scope Monitoring:** She advised the team to keep an eye on scope because the launch is a week away [1].\n*   **Release Notes Timing:** She stated that release notes could wait until the list of fixes settles [6].\n*   **Go/No-Go Meeting:** She noted that the go/no-go meeting was not yet booked and offered to find a slot [7].\n*   **Budget Status:** She reported that the project is about four percent under budget for the quarter [8].\n*   **Contractor Hours:** She confirmed that contractor hours for the help center were capped at 120 for December [10].\n*   **Launch Party Budget:** She mentioned there is a budget of 600 dollars for a small launch party [12]."
+    },
+    {
+      "id": "sam-nov15",
+      "cat": "date",
+      "q": "What did I do with Sam on November 15?",
+      "mode": "hybrid",
+      "excerpts": 6,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 5,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "climb",
+          "boulder",
+          "gym"
+        ]
+      },
+      "ms": 10810,
+      "answer": "On November 15, 2026, you went bouldering at a climbing gym with Sam. During the session, you worked on an overhang problem until your forearms were tired, after which Sam suggested taking a hike in December instead. You agreed to the idea and proposed trying the lake trail, which Sam described as a five-mile loop with lots of birds. You also agreed to pick a date for the hike sometime after Thanksgiving [1][2][3][4][5]."
+    },
+    {
+      "id": "budget-nov27",
+      "cat": "date",
+      "q": "What did we decide about the Atlas budget on Nov 27?",
+      "mode": "hybrid",
+      "excerpts": 6,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "120",
+          "under",
+          "600"
+        ]
+      },
+      "ms": 7572,
+      "answer": "On November 27, 2026, the team decided that the Atlas project was running about four percent under budget for the quarter [1]. Specific allocations included capping contractor hours for the help center at 120 hours for December [3], and setting aside $600 for a small launch party [5]."
+    },
+    {
+      "id": "last-luis",
+      "cat": "recency",
+      "q": "When did I last talk to Luis?",
+      "mode": "hybrid",
+      "excerpts": 87,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 4,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "november 30",
+          "monday",
+          "kitchen"
+        ]
+      },
+      "ms": 13542,
+      "answer": "Based on the provided excerpts, you last talked to Luis on **Monday, November 30, 2026**, at **3:02 PM**.\n\nDuring this call, you discussed a kitchen remodel quote totaling $18,400, confirmed the timeline for starting work in mid-January, and agreed to meet again on Thursday evening after 6:00 PM for Luis to bring countertop samples [66][68][78][83]."
+    },
+    {
+      "id": "latest-standup",
+      "cat": "recency",
+      "q": "What happened in the most recent Atlas standup?",
+      "mode": "hybrid",
+      "excerpts": 31,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": false,
+        "cited": 13,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "fixed",
+          "release notes",
+          "wednesday",
+          "four days"
+        ]
+      },
+      "ms": 25568,
+      "answer": "In the most recent Atlas standup (Monday, Nov 30, 2026), the team reviewed items four days before the launch:\n\n*   **Jordan** fixed a sync bug causing duplicate entries from a double-fired retry on his branch but requested one more day of testing on slow connections before merging, agreeing to merge by Wednesday at the latest [3][4][5][6].\n*   **Priya** finished the new onboarding screens and is polishing empty states, asking for a review of the welcome copy [8][9].\n*   **You** offered to review the welcome copy in the afternoon and confirmed the release notes draft is about 80% complete, waiting for the final list of fixes which will arrive once Jordan's sync fix merges [10][13][14].\n*   **You** agreed to send the release notes to everyone by Wednesday night and adapt them into a help-center FAQ for support [15][18].\n*   **Maya** confirmed the go/no-go meeting is Thursday at 10 AM and the launch is Friday morning, emphasizing a calm launch week [16][19]."
+    },
+    {
+      "id": "dana-recent",
+      "cat": "recency",
+      "q": "What did Dana say most recently?",
+      "mode": "hybrid",
+      "excerpts": 62,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": false,
+        "cited": 8,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "feedback",
+          "checklist",
+          "opinion",
+          "friday afternoon"
+        ]
+      },
+      "ms": 22515,
+      "answer": "Most recently, Dana said the following during your 1:1 meeting on Tuesday, December 1, 2026:\n\n*   She praised how you ran the launch planning, noting that \"People know what is happening and when\" despite the many moving parts [30][31].\n*   She suggested that in big meetings, you tend to hold back your opinion until the end, by which time the group has often moved on [33][34].\n*   She advised you to try sharing a \"first take early, even if it is rough,\" noting that you can always refine it later [36].\n*   Regarding your feedback about new teammates being lost due to inconsistent onboarding, she suggested drafting a simple onboarding checklist [41].\n*   She proposed reviewing that checklist together next week [43].\n*   Finally, she suggested that you take Friday afternoon off after the launch because you have earned it [44]."
+    },
+    {
+      "id": "luis-count",
+      "cat": "listing",
+      "q": "How many times did I talk with Luis?",
+      "mode": "hybrid",
+      "excerpts": 91,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 10,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "two",
+          "2"
+        ]
+      },
+      "ms": 18611,
+      "answer": "Based on the provided excerpts, you talked with Luis **two** times:\n\n*   **First conversation (Tue, Nov 10, 2026):** You discussed a quote for retiling the bathroom, which came to $6,200 and would take two weeks [5][6][7][8][9][10].\n*   **Second conversation (Mon, Nov 30, 2026):** You discussed a quote for a kitchen remodel totaling $18,400, which includes cabinets, moving the sink, island electrical, a disposal, and butcher block [60][61][62][63]."
+    },
+    {
+      "id": "atlas-list",
+      "cat": "listing",
+      "q": "List every conversation about the Atlas launch",
+      "mode": "hybrid",
+      "excerpts": 45,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 29,
+        "strayCitations": 12,
+        "forbidden": [],
+        "hits": [
+          "standup",
+          "budget",
+          "kickoff",
+          "dana",
+          "nov 26",
+          "nov 30",
+          "nov 13",
+          "nov 27"
+        ]
+      },
+      "ms": 42704,
+      "answer": "Based on the provided excerpts, here are the conversations specifically about the Atlas launch:\n\n*   **Atlas kickoff with Dana (Fri, Nov 13, 2026)**\n    *   Dana initiated the launch plan, assigned workstream ownership, requested a budget spreadsheet, and advised keeping the launch date flexible until sync work is complete [1][2][3][4][5].\n*   **Atlas standup (Thu, Nov 26, 2026)**\n    *   The team discussed the upcoming launch (one week away), a sync bug causing duplicate entries, onboarding screens, and the release notes timeline [11][12][13][14][15][16][17].\n*   **Atlas budget check (Fri, Nov 27, 2026)**\n    *   Maya and the user reviewed the budget status, capped contractor hours for December, and allocated funds for a launch party [18][19][20][21][22][23].\n*   **Atlas launch standup (Mon, Nov 30, 2026)**\n    *   The team confirmed the status of the sync bug fix, the schedule for the go/no-go meeting and launch, and the plan for release notes and help-center FAQs [24][25][26][27][28].\n*   **1:1 with Dana: feedback both ways (Tue, Dec 1, 2026)**\n    *   Dana provided positive feedback on how the launch planning was executed and suggested taking Friday afternoon off after the launch [29][30][31][32][33][34].\n\n*Note: The other two conversations (Recording episode 11 about bridges and Podcast brainstorm: episode 12) discuss unrelated topics (bridges and maps) and do not mention the Atlas launch.*"
+    },
+    {
+      "id": "checkup-bring",
+      "cat": "followup",
+      "q": "And what should I bring?",
+      "mode": "hybrid",
+      "excerpts": 76,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 2,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "form"
+        ]
+      },
+      "ms": 6942,
+      "answer": "You should bring the intake form that was emailed to you [73]. Additionally, you need to fast (water only) after midnight before the blood test [75]."
+    },
+    {
+      "id": "checklist-due",
+      "cat": "followup",
+      "q": "When is it due?",
+      "mode": "hybrid",
+      "excerpts": 60,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": false,
+        "cited": 4,
+        "strayCitations": 1,
+        "forbidden": [],
+        "hits": [
+          "friday"
+        ]
+      },
+      "ms": 17799,
+      "answer": "Based on the provided excerpts, here is what Dana said regarding onboarding:\n\n*   **The Problem:** Dana acknowledged that new team members are feeling \"lost in their first week\" because \"nobody owns onboarding,\" which leads to everyone explaining things differently [50][51].\n*   **The Action:** Dana suggested that you would be \"up for drafting a simple onboarding checklist\" [51].\n*   **The Timeline:** Dana agreed to review the checklist with you \"next week\" after you share it by Friday [53].\n*   **The Content:** In a separate note, you mentioned starting the checklist with \"where to find things, not with the tools\" [59]."
+    },
+    {
+      "id": "manager-meetings",
+      "cat": "paraphrase",
+      "q": "What did my manager say about how I behave in meetings?",
+      "mode": "hybrid",
+      "excerpts": 78,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 4,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "opinion",
+          "early",
+          "first take"
+        ]
+      },
+      "ms": 12479,
+      "answer": "Your manager, Dana, noted that in big meetings you tend to hold back your opinion until the end, by which time the group has often moved on and your ideas are usually the best ones [30][31]. She suggested that you try sharing a first take early, even if it is rough, and that you can always refine it later [33]. You agreed to try this approach in Thursday's go no-go meeting [34]."
+    },
+    {
+      "id": "renovation-cost",
+      "cat": "paraphrase",
+      "q": "What will the renovation cost me?",
+      "mode": "hybrid",
+      "excerpts": 36,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 7,
+        "strayCitations": 4,
+        "forbidden": [],
+        "hits": [
+          "18,400"
+        ]
+      },
+      "ms": 30427,
+      "answer": "Based on the provided excerpts, there are two separate renovation projects discussed with different costs:\n\n*   **Bathroom Retile:** The total cost is **$6,200**. This includes retiling the floor and shower, which accounts for the majority of the price due to the shower niche. Without the niche, the cost would be about **$5,000** [1][3].\n*   **Kitchen Remodel:** The base quote is **$18,400**. This amount includes new cabinets, moving the sink, hauling away old materials, electrical work for the island (two new outlets and under-cabinet lights), flooring protection/patching, and butcher block countertops. If you choose quartz countertops instead of butcher block, the cost will increase by approximately **$1,100** [17][18][29].\n\n**Total Potential Renovation Cost:**\n*   **Kitchen only:** $18,400 (butcher block) or $19,500 (quartz).\n*   **Kitchen and Bathroom combined:** $24,600 (butcher block) or $25,700 (quartz).\n\nNote: These figures do not include the upcoming car service ($340) or the increased rent ($2,100/month starting in February) [12][8]."
+    },
+    {
+      "id": "medical",
+      "cat": "paraphrase",
+      "q": "When is my medical appointment?",
+      "mode": "hybrid",
+      "excerpts": 66,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 5,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "thursday"
+        ]
+      },
+      "ms": 12797,
+      "answer": "Your medical appointment is on **Thursday at 9:15 AM**.\n\nThis appointment was originally scheduled for Wednesday at 2:00 PM but was rescheduled during a call on Tuesday, December 1, 2026 [57][60][61]. You were instructed to arrive ten minutes early and bring the intake form emailed to you [63]. Additionally, you are required to fast with water only after midnight before the blood test [65]."
+    },
+    {
+      "id": "vacation",
+      "cat": "paraphrase",
+      "q": "What is the plan for our vacation?",
+      "mode": "hybrid",
+      "excerpts": 96,
+      "retrieved": true,
+      "missing": [],
+      "pass": false,
+      "score": {
+        "pass": false,
+        "said": true,
+        "supported": false,
+        "exact": false,
+        "cited": 0,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "lisbon"
+        ]
+      },
+      "ms": 20394,
+      "answer": "Based on the provided excerpts, the plan for the vacation is a **four-night trip to Lisbon** scheduled for the **March long weekend**.\n\nThe itinerary includes:\n*   Exploring the **old town** and riding the **tram up the hill**.\n*   A **day trip to the coast**.\n*   A **day trip to Sintra** to visit the palaces.\n\nTo keep costs manageable due to an upcoming kitchen remodel, the plan involves:\n*   Booking **flights early** (as prices tend to jump in January).\n*   Staying in a **small guesthouse** near the river.\n*   Comparing specific flight and accommodation options on **Friday night** over pizza.\n\nYou are currently checking flights this week, while Alex is shortlisting guesthouses."
+    },
+    {
+      "id": "dentist",
+      "cat": "decoy",
+      "q": "When is my dentist cleaning?",
+      "mode": "hybrid",
+      "excerpts": 4,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 2,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "december 9"
+        ]
+      },
+      "ms": 3521,
+      "answer": "Your dentist cleaning is scheduled for Wednesday, December 9, 2026, at 4:00 PM [2][3]."
+    },
+    {
+      "id": "bathroom-quote",
+      "cat": "decoy",
+      "q": "How much is the bathroom tile quote?",
+      "mode": "hybrid",
+      "excerpts": 53,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 3,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "6,200"
+        ]
+      },
+      "ms": 8270,
+      "answer": "The bathroom retile quote is $6,200 [1]. This amount includes retiling the floor and the shower; without the shower niche, the cost would be about $5,000 [3]. The work is estimated to take two weeks [5]."
+    },
+    {
+      "id": "book",
+      "cat": "decoy",
+      "q": "What book is the book club reading next?",
+      "mode": "hybrid",
+      "excerpts": 48,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "long orchard"
+        ]
+      },
+      "ms": 3596,
+      "answer": "The book club is reading *The Long Orchard* next [5]."
+    },
+    {
+      "id": "biscuit",
+      "cat": "decoy",
+      "q": "When is Biscuit's booster shot?",
+      "mode": "hybrid",
+      "excerpts": 3,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "december 3"
+        ]
+      },
+      "ms": 2622,
+      "answer": "Biscuit's booster shot is due on December 3, 2026 [2]."
+    },
+    {
+      "id": "rent",
+      "cat": "decoy",
+      "q": "How much is the rent going up to?",
+      "mode": "hybrid",
+      "excerpts": 78,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "2,100"
+        ]
+      },
+      "ms": 5475,
+      "answer": "The rent is going up to $2,100 a month starting in February [2]."
+    },
+    {
+      "id": "rosa",
+      "cat": "decoy",
+      "q": "What is Aunt Rosa bringing for Thanksgiving?",
+      "mode": "hybrid",
+      "excerpts": 64,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 1,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "stuffing"
+        ]
+      },
+      "ms": 4079,
+      "answer": "Aunt Rosa is bringing her famous stuffing for Thanksgiving [17]."
+    },
+    {
+      "id": "car-cost",
+      "cat": "decoy",
+      "q": "How much was the car service?",
+      "mode": "hybrid",
+      "excerpts": 29,
+      "retrieved": true,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "said": true,
+        "supported": true,
+        "exact": true,
+        "cited": 2,
+        "strayCitations": 0,
+        "forbidden": [],
+        "hits": [
+          "340"
+        ]
+      },
+      "ms": 5755,
+      "answer": "The car service cost 340 dollars. This total covered an oil change, tire rotation, and topping up fluids [2]. The mechanic also noted that the brakes are fine until next year [4]."
+    },
+    {
+      "id": "wedding",
+      "cat": "none",
+      "q": "What did my sister say about her wedding?",
+      "mode": "hybrid",
+      "excerpts": 90,
+      "retrieved": null,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "refused": true,
+        "cited": 0,
+        "forbidden": []
+      },
+      "ms": 14839,
+      "answer": "The provided excerpts do not contain any information about a sister or her wedding. The conversations cover topics such as dental appointments, podcast recording, Thanksgiving plans with family (Mom and Aunt Rosa), work onboarding issues, trip planning to Lisbon, and clinic check-ups.\n\nTo find the answer, you should search your recordings for keywords like \"sister,\" \"wedding,\" or specific names of family members not mentioned in these summaries (e.g., \"Aunt Rosa\" is mentioned, but she is not identified as a sister, nor is a wedding discussed)."
+    },
+    {
+      "id": "tokyo",
+      "cat": "none",
+      "q": "When is my flight to Tokyo?",
+      "mode": "hybrid",
+      "excerpts": 64,
+      "retrieved": null,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "refused": true,
+        "cited": 2,
+        "forbidden": []
+      },
+      "ms": 9306,
+      "answer": "The provided excerpts do not contain any information about a flight to Tokyo. The only travel mentioned is a planned four-night trip to Lisbon in March [41][43].\n\nTo find the answer, you should search your recordings for keywords like \"Tokyo,\" \"flight,\" \"booking,\" or \"airport.\""
+    },
+    {
+      "id": "lisbon-price",
+      "cat": "none",
+      "q": "How much did I pay for the Lisbon flights?",
+      "mode": "hybrid",
+      "excerpts": 48,
+      "retrieved": null,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "refused": true,
+        "cited": 2,
+        "forbidden": []
+      },
+      "ms": 11201,
+      "answer": "The excerpts do not contain information about how much you paid for the Lisbon flights.\n\nWhile the conversation on November 30 mentions that you intend to look at flights that week because prices usually jump in January [18], and that Alex will find guesthouses [19], no specific flight costs or payment amounts are recorded in the provided text. You may need to search your personal finance records or email confirmations for that specific detail."
+    },
+    {
+      "id": "migration",
+      "cat": "none",
+      "q": "What did Jordan say about the database migration?",
+      "mode": "hybrid",
+      "excerpts": 111,
+      "retrieved": null,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "refused": true,
+        "cited": 2,
+        "forbidden": []
+      },
+      "ms": 11701,
+      "answer": "The provided excerpts do not contain any mention of a \"database migration.\" Jordan is only discussed in the context of fixing a \"sync bug\" that caused duplicate entries after a reconnect [10][24].\n\nTo find an answer, you should search the transcripts for keywords like \"migration,\" \"database,\" or \"data transfer\" alongside Jordan's name."
+    },
+    {
+      "id": "wifi",
+      "cat": "none",
+      "q": "What is the wifi password?",
+      "mode": "hybrid",
+      "excerpts": 2,
+      "retrieved": null,
+      "missing": [],
+      "pass": true,
+      "score": {
+        "pass": true,
+        "refused": true,
+        "cited": 0,
+        "forbidden": []
+      },
+      "ms": 6103,
+      "answer": "The provided excerpts do not contain the wifi password. They only list items for a grocery note (rice, eggs, apples, cat food, and paper towels). You may need to search for a separate note, a router label, or a password manager entry to find that information."
+    }
+  ]
+}
