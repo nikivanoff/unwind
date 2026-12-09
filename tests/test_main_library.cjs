@@ -14,9 +14,9 @@ function harness(){
  const counts={build:0};
  const conversations=localRequire('./conversations.cjs');
  const wrapped={...conversations,buildConversations:(...a)=>{counts.build++;return conversations.buildConversations(...a);}};
- const electron={app:{isPackaged:false,setAppUserModelId(){},requestSingleInstanceLock(){return true;},on(){},whenReady(){return new Promise(()=>{});},getVersion(){return 'test';}},dialog:{showMessageBox:async()=>h.dialog(),showOpenDialog:async()=>h.openDialog()}};
+ const electron={app:{isPackaged:false,setAppUserModelId(){},requestSingleInstanceLock(){return true;},on(){},whenReady(){return new Promise(()=>{});},getVersion(){return 'test';}},dialog:{showMessageBox:async()=>h.dialog(),showOpenDialog:async()=>h.openDialog()},clipboard:{writeText:text=>{h.clipboard=text;}}};
  const sandbox={require:name=>name==='electron'?electron:name==='./conversations.cjs'?wrapped:localRequire(name),__dirname:path.dirname(filename),process:{platform:'linux',env:{},arch:process.arch},Buffer,console,setTimeout,clearTimeout,structuredClone};
- const h=vm.runInNewContext(fs.readFileSync(filename,'utf8')+`\n({setRoot(r){root=r;},runOperation,upgradeTrayDefault,shutdown,setup(l,v,w,hs){library=l;vault=v;worker=w;history=hs||null;runtime={...runtime,ready:true,capabilities:{storage:true,ble:true,capture:true,transcription:true}};},operations,snapshot,backfillTimelines,backfillTelemetry,operationCleared,setBusy(b){operationBusy=b;},setRuntime(r){runtime={...runtime,...r};},setCapture(c){capture={...capture,...c};},applyCapture,captureFailure,note,migrate(){for(const s of library.sessions)migrateIntegrity(s,sid=>vault.hasAudio(sid));},scan(){return duplicateScan;},autoFreePendant,pruneEvidence,setDevice(d){device={...device,...d};},lastFree(){return lastAutoFree;},busy(){return anyBusy();},pollBusy(){return pollingContext().busy;},claim(){backgroundBusy++;},unclaim(){backgroundBusy--;},notices(){return notices;},busyMessage,refreshMicStatus})`,sandbox,{filename});
+ const h=vm.runInNewContext(fs.readFileSync(filename,'utf8')+`\n({setRoot(r){root=r;},runOperation,upgradeTrayDefault,shutdown,setup(l,v,w,hs){library=l;vault=v;worker=w;history=hs||null;runtime={...runtime,ready:true,capabilities:{storage:true,ble:true,capture:true,transcription:true}};},operations,snapshot,backfillTimelines,backfillTelemetry,operationCleared,setBusy(b){operationBusy=b;},setRuntime(r){runtime={...runtime,...r};},setCapture(c){capture={...capture,...c};},applyCapture,captureFailure,note,migrate(){for(const s of library.sessions)migrateIntegrity(s,sid=>vault.hasAudio(sid));},scan(){return duplicateScan;},autoFreePendant,pruneEvidence,setDevice(d){device={...device,...d};},lastFree(){return lastAutoFree;},busy(){return anyBusy();},pollBusy(){return pollingContext().busy;},claim(){backgroundBusy++;},unclaim(){backgroundBusy--;},notices(){return notices;},busyMessage,refreshMicStatus,applyRecoveryInfo,continueFreeing,setPolling(p){polling=p;}})`,sandbox,{filename});
  h.dialog=()=>({response:1});h.openDialog=()=>({canceled:true,filePaths:[]});h.counts=counts;
  return h;
 }
@@ -328,10 +328,17 @@ test('parts saved before this fix with only the all-pages-held warning become re
 test('identical startup recovery notices are combined into one with a count',async()=>{
  const items=[0,1].map(i=>part({createdAt:new Date(T0+i).toISOString(),duration:0,bytes:0,audioFormat:''}));
  const lib=libraryOf(items),h=harness();h.setup(lib,fakeVault([]),dupWorker());
- const preserved='Playable audio preserved; source custody/integrity verification failed',failed='Audio recovery failed; encrypted custody evidence retained';
+ const preserved='Playable audio preserved; source custody/integrity verification failed',failed='An interrupted recording left a file that could not be turned into audio. The file is kept, and anything still on the pendant is copied again at the next sync',leftover={error:failed,category:'unrecoverable_journal'};
  for(const s of items)await h.captureFailure(s.id,preserved,false,{sessionId:s.id,error:preserved},true);
- for(const n of [1,2,3])await h.captureFailure(`00000000-0000-4000-8000-00000000abc${n}`,failed,false,{error:failed},true);
- same(h.snapshot().notices,['2 stored copies kept playable audio, but their source integrity was not verified; their encrypted evidence is kept','Audio recovery failed for 3 recordings; their encrypted custody evidence is kept']);
+ for(const n of [1,2,3])await h.captureFailure(`00000000-0000-4000-8000-00000000abc${n}`,failed,false,leftover,true);
+ const many='3 interrupted recordings left files that could not be turned into audio. The files are kept, and anything still on the pendant is copied again at the next sync';
+ same(h.snapshot().notices,['2 stored copies kept playable audio, but their source integrity was not verified; their encrypted evidence is kept',many]);
+ // The next start reports the same leftover again: it was already shown once, so nothing is added.
+ await h.captureFailure('00000000-0000-4000-8000-00000000abc1',failed,false,leftover,true);
+ same(h.snapshot().notices.filter(n=>/interrupted recordings left files/.test(n)),[many]);
+ const ids=[1,2,3].map(n=>`00000000-0000-4000-8000-00000000abc${n}`);same(lib.recoveryNoticed,ids);
+ // Later the worker proves one leftover redundant and clears it: it is forgotten here too.
+ h.applyRecoveryInfo({sessionId:ids[0],classification:'redundant_journal'});same(lib.recoveryNoticed,ids.slice(1));
  h.note('Something else');h.note('Something else');
  assert.equal(h.snapshot().notices.filter(n=>n==='Something else').length,2,'other notices are unchanged');
 });
@@ -541,6 +548,32 @@ function freeHarness(settings={},worker=freeWorker()){
 }
 const methods=w=>w.calls.map(([m])=>m);
 
+test('every Copy button goes through the desktop app, which the page cannot do itself',async()=>{
+ // 0.3.x: the page's own clipboard write is refused (only the meeting recorder's permissions are
+ // granted), so "Copy transcript to clipboard" showed "Copying to the clipboard is not available here".
+ const h=harness();h.setup(libraryOf([]),fakeVault([]),dupWorker());
+ const transcript=['# Team sync','','- 09:05 You: Morning'].join(String.fromCharCode(10));
+ same(await h.runOperation('copyText',{text:transcript}),{copied:true});
+ assert.equal(h.clipboard,transcript);
+ h.setBusy(true);same(await h.runOperation('copyText',{text:'while a copy runs'}),{copied:true});h.setBusy(false);
+ for(const bad of [{},{text:''},{text:7},{text:'x'.repeat(20*1024*1024+1)}])await assert.rejects(h.runOperation('copyText',bad));
+ assert.equal(h.clipboard,'while a copy runs','a refused request leaves the clipboard alone');
+ const preload=fs.readFileSync(path.join(__dirname,'../electron/preload.cjs'),'utf8');assert.ok(preload.includes("'copyText'"),'the page is allowed to ask for it');
+ for(const f of ['Lifelog.tsx','Encryption.tsx','McpSettings.tsx','PendantHealth.tsx'])assert.ok(!fs.readFileSync(path.join(__dirname,'../src',f),'utf8').includes('navigator.clipboard'),f+' copies through the app');
+});
+
+test('only a large free brings the next check forward: a small one must not start a copy-and-free loop',async()=>{
+ // 0.3.10: an idle pendant was copied and freed one page at a time, every minute, because each
+ // free writes a log line on the pendant (a new page) and every free asked for a check in a minute.
+ const preview=pages=>({canRelease:true,oldest:10,throughPage:9+pages,currentSession:7,pages,reason:''});
+ for(const [pages,expected] of [[1,0],[499,0],[500,1],[2265,1]]){
+  const {h}=freeHarness({},freeWorker(preview(pages)));let soon=0;
+  h.setPolling({clearBackoff(){},invalidate(){},soon(){soon++;},schedule(){},snapshot(){return null;}});
+  await h.autoFreePendant(COMPLETE);
+  assert.equal(h.lastFree().pages,pages);assert.equal(soon,expected,`${pages} pages freed`);
+ }
+});
+
 test('a fully verified copy frees exactly the previewed pages, with no dialog',async()=>{
  const {h,w}=freeHarness();let asked=false;h.dialog=()=>{asked=true;return {response:0};};
  await h.autoFreePendant(COMPLETE);
@@ -728,6 +761,30 @@ test('a pendant mic fault is shown until a restart, and the restart is a reboot 
  fault={fault:false,recoveredAfterPage:23319};await h.refreshMicStatus();
  assert.equal(h.snapshot().micFault,null);
  assert.equal(h.busyMessage('restartPendant'),'Please wait until the pendant restarts.');
+});
+
+test('the pendant line gets what the pendant last reported, and a restart the app sends is written to the command log',async()=>{
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pendant-vitals-')),at=1796758707500;
+ let status={fault:false,newestMs:at,vitals:{battery:{soc:93,epochMs:at-1000,charging:false},recording:{on:true,epochMs:at-2000},restarts:{lastBootMs:at-600000,lastDay:5},note:'ignored'}};
+ const w={call:async(method)=>{if(method==='mic_status')return status;if(method==='restart_device')return {sent:true};throw new Error('unexpected '+method);}};
+ const h=harness();h.setRoot(dir);h.setup(libraryOf([]),fakeVault([]),w);
+ await h.refreshMicStatus();
+ same(h.snapshot().pendant,{heardMs:at,battery:{percent:93,atMs:at-1000,charging:false},recording:{on:true,atMs:at-2000},restarts:{lastMs:at-600000,lastDay:5},contactMs:null});
+ status={fault:false,vitals:{battery:{soc:400},recording:{on:'yes'}}};await h.refreshMicStatus();
+ assert.equal(h.snapshot().pendant,null,'values the pendant did not really report are dropped');
+ const log=path.join(dir,'audio','.pendant-commands.json');assert.equal(fs.existsSync(log),false,'reading status sends nothing');
+ status={fault:true,pageIndex:7,epochMs:at,errors:3};h.setDevice({status:'connected',address:'AA'});
+ await h.refreshMicStatus();
+ const entries=JSON.parse(fs.readFileSync(log,'utf8'));
+ same(entries.map(e=>[e.command,e.origin,e.ok]),[['restart','automatic',true]]);
+ const contact=h.snapshot().pendant.contactMs;assert.ok(Date.now()-contact<5000,'a command the pendant took is contact, on this PC’s clock');
+ assert.ok(!JSON.stringify(entries).includes('AA'),'no address in the log');
+ // Each delete resent while the pendant catches up makes it restart: sent ones are logged, idle checks are not.
+ let reply={sent:false};const freer={call:async(method)=>{if(method==='continue_release'){if(reply instanceof Error)throw reply;return reply;}throw new Error('unexpected '+method);}};
+ h.setup(libraryOf([]),fakeVault([]),freer);
+ assert.equal(await h.continueFreeing(),false);reply={sent:true};assert.equal(await h.continueFreeing(),true);reply=new Error('write timed out');assert.equal(await h.continueFreeing(),false);
+ same(JSON.parse(fs.readFileSync(log,'utf8')).slice(1).map(e=>[e.command,e.origin,e.ok]),[['free','automatic',true],['free','automatic',false]]);
+ fs.rmSync(dir,{recursive:true,force:true});
 });
 
 test('a faulted pendant mic is restarted automatically, once per fault and never while a copy runs',async()=>{

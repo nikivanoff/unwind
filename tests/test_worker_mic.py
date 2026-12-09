@@ -67,6 +67,32 @@ class ActivityTests(unittest.TestCase):
         self.assertIsNone(telemetry.mic_status({'logs': []})['quietMs'])
 
 
+class VitalsTests(unittest.TestCase):
+    """The always-visible pendant line: what the pendant last said about itself, each with its time."""
+    DAY = 24 * 3600 * 1000
+
+    def test_newest_battery_recording_and_restarts_are_reported_with_their_own_times(self):
+        base = 1_796_000_000_000
+        d = {'battery': [{'epochMs': base + 9000, 'soc': 93, 'usb': 'disconnected'}, {'epochMs': base + 1000, 'soc': 100, 'usb': 'connected'}],
+             'recording': [{'epochMs': base + 2000, 'state': 'not_recording'}, {'epochMs': base + 8000, 'state': 'recording'}],
+             # The same boot is reported on many pages; two days ago does not count for today.
+             'resets': [{'epochMs': base + 100, 'bootMs': base - 5000}, {'epochMs': base + 900, 'bootMs': base - 4998},
+                        {'epochMs': base + 65000, 'bootMs': base + 60000}, {'epochMs': base - 2 * self.DAY, 'bootMs': base - 2 * self.DAY}],
+             'logs': [], 'storage': []}
+        self.assertEqual(telemetry.vitals(d), {
+            'battery': {'soc': 93, 'epochMs': base + 9000, 'charging': False},
+            'recording': {'on': True, 'epochMs': base + 8000},
+            'restarts': {'lastBootMs': base + 60000, 'lastDay': 2}})
+        self.assertEqual(telemetry.mic_status(d)['vitals'], telemetry.vitals(d))
+
+    def test_nothing_is_invented_when_the_pendant_has_not_said_it(self):
+        self.assertEqual(telemetry.vitals({}), {})
+        d = {'battery': [{'epochMs': 5, 'soc': None}, {'epochMs': None, 'soc': 50}, {'epochMs': 6, 'soc': 250}],
+             'recording': [{'epochMs': 5, 'state': 'unknown'}], 'resets': [{'epochMs': 5}]}
+        self.assertEqual(telemetry.vitals(d), {})
+        self.assertIsNone(telemetry.vitals({'battery': [{'epochMs': 5, 'soc': 50}]})['battery']['charging'])
+
+
 class RestartCommandTests(unittest.TestCase):
     def test_restart_sends_only_reset_device_and_never_factory_reset(self):
         sent = []

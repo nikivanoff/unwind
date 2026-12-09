@@ -557,9 +557,39 @@ def activity(data):
     return {'newestMs': newest, 'lastActivityMs': last, 'quietMs': quiet}
 
 
+def _latest(items):
+    dated = [x for x in items or [] if type(x.get('epochMs')) is int]
+    return max(dated, key=lambda x: x['epochMs']) if dated else None
+
+
+def vitals(data, day_ms=24 * 3600 * 1000):
+    """What the pendant last said about itself, for the "is it alive" line: battery,
+    recording state and restarts, each with the pendant-clock time it was written.
+
+    Known only up to the newest copied page, so every value carries its own time.
+    """
+    out = {}
+    battery = _latest(data.get('battery'))
+    if battery is not None and type(battery.get('soc')) is int and 0 <= battery['soc'] <= 100:
+        out['battery'] = {'soc': battery['soc'], 'epochMs': battery['epochMs'],
+                          'charging': battery.get('usb') == 'connected' if battery.get('usb') in ('connected', 'disconnected') else None}
+    recording = _latest(data.get('recording'))
+    if recording is not None and recording.get('state') in ('recording', 'not_recording'):
+        out['recording'] = {'on': recording['state'] == 'recording', 'epochMs': recording['epochMs']}
+    boots = sorted({x['bootMs'] for x in data.get('resets') or [] if type(x.get('bootMs')) is int})
+    if boots:
+        merged = [boots[0]]
+        for boot in boots[1:]:
+            if boot - merged[-1] > BOOT_MATCH_MS:
+                merged.append(boot)
+        newest = activity(data)['newestMs'] or merged[-1]
+        out['restarts'] = {'lastBootMs': merged[-1], 'lastDay': sum(1 for b in merged if newest - day_ms < b <= newest)}
+    return out
+
+
 def mic_status(data):
-    """Mic fault state (see ``_mic_fault``) plus recent recording activity."""
-    return {**_mic_fault(data), **activity(data)}
+    """Mic fault state (see ``_mic_fault``) plus recent recording activity and vitals."""
+    return {**_mic_fault(data), **activity(data), 'vitals': vitals(data)}
 
 
 def _mic_fault(data):

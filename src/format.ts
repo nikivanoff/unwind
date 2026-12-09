@@ -79,3 +79,48 @@ export function pruneDismissed(dismissed: ReadonlySet<string>, notices: unknown[
 export function visibleNotices(notices: unknown[], dismissed: ReadonlySet<string>) {
   return [...new Set((notices || []).map(noticeText))].filter(text => !dismissed.has(text));
 }
+
+/** What the pendant last told this PC about itself (electron/main.cjs safeVitals), and when this PC last reached it. */
+export type PendantVitals = { heardMs: number | null; contactMs?: number | null; battery?: { percent: number; atMs: number | null; charging: boolean | null }; recording?: { on: boolean; atMs: number | null }; restarts?: { lastMs: number; lastDay: number } };
+export type PendantLine = { tone: 'ok' | 'warn' | 'off'; head: string; details: string[]; hint: string };
+
+function span(ms: number) {
+  const minutes = Math.max(0, Math.round(ms / 60000));
+  if (minutes < 1) return 'less than a minute';
+  if (minutes < 90) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} hours`;
+  return `${Math.round(hours / 24)} days`;
+}
+
+/**
+ * One always-visible answer to "is my pendant alive and working?".
+ *
+ * It speaks in the present tense only while the word is fresh (this PC is connected and reached
+ * the pendant within about one sync interval, 30 minutes at most). Older word is given in the
+ * past tense, and long silence is a plain warning, never the last good state. Freshness is
+ * measured on this PC's clock where it can be: the pendant's clock may be wrong, and a time
+ * from the future is not believed.
+ */
+export function pendantLine(input: { vitals: PendantVitals | null | undefined; connected: boolean; copying: boolean; micFault: boolean; cadenceMinutes?: number; autoSync?: boolean; now: number }): PendantLine {
+  const { vitals, connected, copying, micFault, now } = input, MIN = 60000;
+  const hint = 'From the pendant\u2019s own report at the last copy. Its light can be off while it works, so go by this line.';
+  if (micFault) return { tone: 'warn', head: 'Pendant microphone has stopped', details: ['It is not recording. Restart it from the Device page if UnWind has not already'], hint };
+  const believable = (t: number | null | undefined) => typeof t === 'number' && t > 0 && t <= now + 5 * MIN ? Math.min(t, now) : null;
+  const heard = believable(vitals?.heardMs), contact = believable(vitals?.contactMs);
+  const last = copying ? now : heard !== null && contact !== null ? Math.max(heard, contact) : heard ?? contact;
+  if (last === null) return { tone: 'off', head: connected ? 'Pendant connected' : 'No pendant connected', details: [connected ? 'Waiting for its first report' : 'Connect it on the Device page'], hint };
+  const silent = now - last, cadence = input.cadenceMinutes || 15;
+  const battery = vitals?.battery ? `${vitals.battery.percent}% battery${vitals.battery.charging ? ', charging' : ''}` : '';
+  const recording = vitals?.recording;
+  if (connected && (copying || silent <= Math.min(cadence + 5, 30) * MIN)) {
+    const details = [battery, copying ? 'copying from it now' : `last report ${span(silent)} ago`].filter(Boolean);
+    const boot = believable(vitals?.restarts?.lastMs);
+    if (boot !== null && now - boot < 30 * MIN) details.push(`restarted ${span(now - boot)} ago`);
+    return { tone: 'ok', head: recording ? (recording.on ? 'Pendant is recording' : 'Pendant is on, waiting for speech') : 'Pendant is on', details, hint };
+  }
+  const then = [battery && `${battery} then`, recording && (recording.on ? 'it was recording' : 'it was waiting for speech')].filter(Boolean) as string[];
+  const next = !connected ? 'Not connected: bring it near this PC and check it is charged' : input.autoSync === false ? 'Automatic sync is off: use Sync now' : 'Connected: the next check will tell';
+  if (silent > Math.max(45, 3 * cadence) * MIN) return { tone: 'warn', head: `No word from your pendant for ${span(silent)}`, details: [...then, next], hint };
+  return { tone: 'off', head: `Pendant last reported ${span(silent)} ago`, details: [...then, ...(connected ? [] : ['not connected right now'])], hint };
+}

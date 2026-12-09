@@ -70,6 +70,80 @@ test('the gap setting decides where a conversation ends', () => {
   assert.equal(gapMinutes({ conversationGapMinutes: 7 }), 3, 'unsupported values fall back to the default');
 });
 
+test('room sound between two talks no longer joins them: a quiet stretch longer than the gap splits (2026-12-08)', () => {
+  // One part of continuous audio (the pendant kept recording background sound): a test recording,
+  // 5 minutes of nobody speaking (the speech model heard only "thank you" and a sound tag), then a chat.
+  const s = part({
+    duration: 900,
+    timeline: [[0, T0]],
+    segments: [
+      { start: 10, end: 20, text: 'Testing the pendant, one two three.' },
+      { start: 60, end: 62, text: 'Okay that should do it.' },
+      { start: 150, end: 151, text: 'Thank you.' },
+      { start: 200, end: 202, text: '[music]' },
+      { start: 362, end: 366, text: 'Did you finish your homework?' },
+      { start: 370, end: 372, text: 'Almost, just the maths left.' },
+    ],
+  });
+  const all = buildConversations([s], { conversationGapMinutes: 3 });
+  const talk = all.filter(c => !c.noSpeech);
+  assert.equal(talk.length, 2, 'the test recording and the chat are separate');
+  const [chat, testing] = talk; // newest first
+  assert.equal(testing.title, 'Testing the pendant, one two three');
+  assert.equal(testing.id, `c_${s.id}_0`, 'the first conversation keeps its id, so its edits and categories stay');
+  assert.deepEqual(testing.lines.map(l => l.text), ['Testing the pendant, one two three.', 'Okay that should do it.']);
+  assert.deepEqual(chat.lines.map(l => l.text), ['Did you finish your homework?', 'Almost, just the maths left.']);
+  assert.equal(chat.lines[0].at, T0 + 362000);
+  assert.ok(chat.start <= T0 + 362000 && chat.start >= T0 + 359000, 'the chat starts just before its first words');
+  const quiet = all.filter(c => c.noSpeech);
+  assert.equal(quiet.length, 1, 'the quiet stretch between them is a no-speech capture, hidden in Captures');
+  assert.ok(quiet[0].lines.every(l => /thank you|music/i.test(l.text)));
+  const seconds = all.reduce((t, c) => t + c.duration, 0);
+  assert.ok(Math.abs(seconds - 900) < 0.01, 'no audio is lost or counted twice');
+  for (const c of all) for (const sp of c.spans) assert.ok(sp.offset >= 0 && sp.offset + sp.duration <= 900 + 1e-9);
+  // the same pause under a 5-minute gap setting stays one conversation
+  assert.equal(buildConversations([s], { conversationGapMinutes: 5 }).length, 1);
+});
+
+test('after a split, editing a line keeps the quiet stretch hidden and an old title lands on one conversation only', () => {
+  const { applyEdits } = require('../electron/conversation_edits.cjs');
+  const s = part({
+    duration: 900,
+    timeline: [[0, T0]],
+    segments: [
+      { start: 10, end: 14, text: 'Testing the pendant again.' },
+      { start: 200, end: 201, text: 'Thank you.' },
+      { start: 600, end: 604, text: 'Dinner is ready, come downstairs.' },
+    ],
+  });
+  s.userEdited = true; // the owner fixed a word in one line
+  const built = buildConversations([s], { conversationGapMinutes: 3 });
+  // a title the owner gave before the split, under an id that no longer exists
+  const edits = { [`c_${s.id}_999`]: { firstSessionId: s.id, title: 'My test' } };
+  const list = applyEdits(built, edits, [s]);
+  const quiet = list.filter(c => c.quiet);
+  assert.equal(quiet.length, 1);
+  assert.equal(quiet[0].noSpeech, true, 'still no speech');
+  assert.notEqual(quiet[0].edited, true, 'so Captures keeps it hidden');
+  assert.deepEqual(list.filter(c => c.title === 'My test').map(c => c.start), [T0], 'the old title goes to the earliest talk only');
+  assert.equal(list.filter(c => !c.quiet).every(c => c.edited === true), true);
+});
+
+test('a group is not split while one of its parts still waits for its transcript', () => {
+  const a = part({ duration: 300, timeline: [[0, T0]], segments: [{ start: 5, end: 8, text: 'First part has words.' }] });
+  const b = part({ duration: 600, timeline: [[0, T0 + 300500]] }); // not transcribed yet: no segments
+  assert.equal(buildConversations([a, b], { conversationGapMinutes: 3 }).length, 1);
+  b.segments = [{ start: 500, end: 503, text: 'Much later, someone else talks.' }];
+  assert.equal(buildConversations([a, b], { conversationGapMinutes: 3 }).filter(c => !c.noSpeech).length, 2);
+});
+
+test('a pause in speech shorter than the gap keeps one conversation', () => {
+  const s = part({ duration: 300, timeline: [[0, T0]], segments: [{ start: 5, end: 8, text: 'Let me think about it.' }, { start: 150, end: 153, text: 'Right, here is what we do.' }] });
+  const conversations = buildConversations([s], { conversationGapMinutes: 3 });
+  assert.equal(conversations.length, 1);
+  assert.equal(conversations[0].lines.length, 2);
+});
+
 test('untimed audio stays separate and keeps an imported title', () => {
   const imported = { ...part({ duration: 30 }), source: 'import', title: 'Board meeting.m4a', captureMode: undefined };
   const legacy = part({ duration: 300, segments: [{ start: 0, end: 2, text: 'Hello there, how are you' }] });
@@ -236,11 +310,15 @@ test('a long part mostly covered by a better copy still shows its minutes of uni
   const kept = part({ duration: 3456, timeline: [[0, T0]], createdAt: new Date(T0).toISOString(), segments: [{ start: 1, end: 2, text: 'kept copy' }] });
   const long = part({ duration: 3600, timeline: [[0, T0]], createdAt: new Date(T0 + 1000).toISOString(), segments: [{ start: 3500, end: 3502, text: 'only heard in the long part' }] });
   const stats = {};
-  const [c] = buildConversations([long, kept], {}, stats);
+  // The two lines are almost an hour apart, so the quiet stretch splits them (splitOnQuiet); the audio is all still there.
+  const all = buildConversations([long, kept], {}, stats);
   assert.equal(stats.hiddenRepeats, 0, 'a copy with unique audio left is not hidden');
-  assert.deepEqual(c.spans.at(-1), { sessionId: long.id, offset: 3456, duration: 144, start: T0 + 3456000 });
-  assert.equal(c.duration, 3600);
-  assert.ok(c.lines.some(line => line.text === 'only heard in the long part'));
+  const unique = all.flatMap(c => c.spans).filter(sp => sp.sessionId === long.id).sort((a, b) => a.offset - b.offset);
+  assert.equal(unique[0].offset, 3456);
+  assert.equal(unique[0].start, T0 + 3456000);
+  assert.ok(Math.abs(unique.reduce((t, sp) => t + sp.duration, 0) - 144) < 1e-6, 'its 144 s of unique audio');
+  assert.ok(Math.abs(all.reduce((t, c) => t + c.duration, 0) - 3600) < 1e-6);
+  assert.ok(all.some(c => c.lines.some(line => line.text === 'only heard in the long part')));
 });
 
 test('repeat removal stays near-linear for a large library', () => {

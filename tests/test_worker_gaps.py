@@ -75,7 +75,7 @@ class LostFragmentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len({e['identity'] for e in EncryptedIndex(self.worker.store).entries}), 3)
 
     async def test_interrupted_copy_with_malformed_notification_recovers_on_restart(self):
-        """Field notice: 'Audio recovery failed; encrypted custody evidence retained' on every start."""
+        """Field notice (old wording): 'Audio recovery failed; encrypted custody evidence retained' on every start."""
         from audio import OpusDecoder
         from storage import AudioStore
         packets = [PACKETS[i % len(PACKETS)] for i in range(50)]

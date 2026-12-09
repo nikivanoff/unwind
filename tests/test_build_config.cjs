@@ -73,3 +73,21 @@ test('package checks record the signer by name only, never the certificate addre
     for (const subject of Object.values(report.checks?.signedFiles || {})) assert.doesNotMatch(subject, /,/, name);
   }
 });
+
+test('the installer adds a Start menu shortcut and an uninstaller, asks about the desktop, and keeps recordings', () => {
+  const nsis = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).build.nsis;
+  assert.equal(nsis.oneClick, false);
+  assert.equal(nsis.perMachine, false, 'no administrator prompt');
+  assert.equal(nsis.createStartMenuShortcut, true);
+  assert.equal(nsis.createDesktopShortcut, false, 'the desktop shortcut is asked, not assumed');
+  assert.equal(nsis.deleteAppDataOnUninstall, false, 'uninstalling never deletes recordings');
+  const script = fs.readFileSync(path.join(ROOT, nsis.include), 'utf8');
+  const install = script.slice(script.indexOf('!macro customInstall'), script.indexOf('!macro customUnInstall'));
+  const uninstall = script.slice(script.indexOf('!macro customUnInstall'));
+  assert.match(install, /MessageBox MB_YESNO[^\n]*desktop[^\n]*\/SD IDNO IDNO/i, 'asks; a silent install answers No');
+  const link = String.raw`"$DESKTOP\${SHORTCUT_NAME}.lnk"`;
+  assert.ok(install.includes('CreateShortCut ' + link), 'creates the desktop shortcut on Yes');
+  assert.ok(uninstall.includes('Delete ' + link), 'uninstall removes the desktop shortcut');
+  const commands = script.split('\n').filter(line => !line.trim().startsWith(';')).join('\n');
+  assert.doesNotMatch(commands, /APPDATA|RMDir/i, 'the installer script never touches the data folder');
+});

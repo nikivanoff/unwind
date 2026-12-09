@@ -381,7 +381,7 @@ class StdioTests(unittest.TestCase):
             outputs = [json.loads(line) for line in result.stdout.splitlines()]
             responses = {value['id']: value for value in outputs if 'id' in value}
             self.assertTrue(responses['init']['ok'])
-            self.assertEqual(responses['init']['result']['version'], '0.3.6')
+            self.assertEqual(responses['init']['result']['version'], '0.3.15')
             self.assertFalse(responses['unknown']['ok'])
             self.assertTrue(responses['shutdown']['ok'])
             self.assertEqual(result.stderr, '')

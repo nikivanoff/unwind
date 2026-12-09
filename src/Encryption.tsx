@@ -1,3 +1,4 @@
+import { copyText } from './clipboard';
 import { useState } from 'react';
 import { CircleAlert, Copy, KeyRound, LockKeyhole } from 'lucide-react';
 import { ENCRYPTION_OFF, cleanGroup, enableAction, encryptionBadge, encryptionStateText, lastGroupMatches, recoveryGroups, recoveryLooksComplete } from './protection';
@@ -43,7 +44,7 @@ export function EncryptionSettings({ status, connected, bridge }: { status?: Enc
     if (result) { setPrepared(null); setTyped(''); setSaved(false); }
   };
   const copy = async (value: string) => {
-    try { await navigator.clipboard.writeText(value); setCopied(value); } catch { setError('The clipboard is not available. Write the key down instead.'); }
+    try { await copyText(value); setCopied(value); } catch { setError('The clipboard is not available. Write the key down instead.'); }
   };
   const toggle = (on: boolean) => {
     if (!on) { setPrepared(null); void call('encryptionDisable'); }

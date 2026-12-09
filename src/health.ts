@@ -327,6 +327,6 @@ export async function copySupportExcerpt(request: (method: string, args: Record<
   } catch { return 'The firmware log could not be read just now. Try again in a moment.'; }
   if (!lines.length) return 'There are no firmware log lines to copy yet.';
   const { text, count } = buildSupportExcerpt(lines);
-  try { await writeText(text); } catch { return 'Copying to the clipboard is not available here.'; }
+  try { await writeText(text); } catch { return 'The excerpt could not be copied.'; }
   return `Copied the newest ${count.toLocaleString()} ${count === 1 ? 'line' : 'lines'}.`;
 }

@@ -19,6 +19,9 @@ is a fond, slightly snarky nod to where it all started (Rewind). How it was buil
 > UnWind is an independent project. It is not affiliated with, endorsed by or supported by Limitless or Omi.
 > "Limitless" names the compatible hardware only.
 
+Website: **[unwind.nikivanoff.com](https://unwind.nikivanoff.com/)** · Privacy policy:
+**[unwind.nikivanoff.com/privacy](https://unwind.nikivanoff.com/privacy)**
+
 <!-- Screenshots: docs/media/, from a fictional demo library (scripts/demo/screenshots.cjs). -->
 ![Captures: a day of conversations with AI titles, summaries, action items and transcripts](docs/media/captures.png)
 
@@ -80,13 +83,23 @@ risk. If that doesn't work for you, please don't rely on it for anything you can
 
 ## Install
 
-1. Download `UnWind-<version>-x64-Portable.exe` from this repository's **Releases** page.
-2. Run it. Nothing to install; it is code-signed (publisher: Nik Ivanoff). While the signature is new, Windows
-   SmartScreen may still show a blue "Windows protected your PC" box: choose **More info → Run anyway**.
+1. Download `UnWind-<version>-x64-Setup.exe` from this repository's **Releases** page.
+2. Run it. It installs for your Windows user only (no administrator prompt), adds **UnWind** to the Start menu,
+   and asks whether you also want a desktop shortcut. It is code-signed (publisher: Nik Ivanoff). While the
+   signature is new, Windows SmartScreen may still show a blue "Windows protected your PC" box: choose
+   **More info → Run anyway**.
 3. Open **Device**, choose **Scan**, then **Connect** on your pendant. From then on it syncs by itself whenever
    the app is open. [Getting started](docs/GETTING_STARTED.md) has the details.
 
-Closing the window keeps UnWind running in the tray so it can keep syncing; quit from the tray icon.
+Closing the window keeps UnWind running in the tray so it can keep syncing; quit from the tray icon. To start it
+again, open the Start menu and type **UnWind**.
+
+**Uninstall** from Windows Settings → Apps → Installed apps → UnWind. Your recordings and settings
+(`%LOCALAPPDATA%\UnWind`) are kept, so installing again picks up where you left off; delete that folder yourself
+only if you want everything gone.
+
+Prefer not to install? `UnWind-<version>-x64-Portable.exe` is the same app as a single file: it adds no Start
+menu entry, so keep the file somewhere you can find it and run it from there.
 
 ## Limitations (what to expect)
 

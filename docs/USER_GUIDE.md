@@ -15,7 +15,7 @@ Keep the app running (it can sit in the background) so it can sync. Turning the 
 
 ## Captures
 
-Captures is your timeline. Each card is one conversation: recordings close together in time are joined into one capture.
+Captures is your timeline. Each card is one conversation: speech close together in time is joined into one capture, and a pause with nobody speaking starts a new one, even when the pendant kept recording room sound in between.
 
 - **Change day:** use the arrows, or the calendar button next to them. Days with recordings have a dot. **Latest day** jumps back to today.
 - **Search:** type in the search box at the top (or press **Ctrl+K** anywhere). Results come from every capture, your Limitless history, reminders and Ask chats. Click a result to open that moment. Use quotes for an exact phrase. Clear the box to return to the day view.
@@ -83,9 +83,11 @@ Reminders lists action items the local AI found in your conversations (Suggested
 
 Battery, charging, restarts, recording activity and the pendant's own log (with Bluetooth addresses removed), read from the status pages the pendant stores between recordings. Useful when something seems wrong.
 
+**Is my pendant working?** The line at the bottom of the left menu answers it on every page: whether the pendant is recording or waiting for speech, its battery, and how long ago UnWind last heard from it. It repeats what the pendant itself reported at the last copy, so it says plainly when there has been no word for a long time. The pendant's light can be off while it works; go by this line, not the light.
+
 ## Settings
 
-- **Calendars:** connect Google Calendar or Microsoft 365 / Outlook. You sign in in your browser; meetings from 60 days back to 90 days ahead sync every 10 minutes, and meetings you add, change or delete in UnWind are saved to that calendar too. **Disconnect** removes the account and its meetings from UnWind without changing your calendar. (If the Connect buttons are greyed out, calendar sign-in is not set up in this version yet; meetings you add yourself still work.)
+- **Calendars:** connect Google Calendar or Microsoft 365 / Outlook. You sign in in your browser (until Google finishes reviewing UnWind, Google may say it hasn't verified the app: choose **Advanced**, then **Go to UnWind**); meetings from 60 days back to 90 days ahead sync every 10 minutes, and meetings you add, change or delete in UnWind are saved to that calendar too. **Disconnect** removes the account and its meetings from UnWind without changing your calendar. (If the Connect buttons are greyed out, calendar sign-in is not set up in this version yet; meetings you add yourself still work.)
 - **Appearance:** text size, text weight, line spacing, letter spacing, and theme (Light, Dark or Match Windows).
 - **Categories:** add, rename or remove categories. Renaming updates every capture; removing takes it off every capture.
 - **Export and import:** export everything to a folder, or import an export (see below).
@@ -93,7 +95,7 @@ Battery, charging, restarts, recording activity and the pendant's own log (with 
 - **Automatic local transcription:** transcribes new recordings as they arrive.
 - **Local transcription:** choose the speech model tier. "Best" downloads a larger, more accurate model (and, on a PC with an NVIDIA graphics card, the runtime to use it) after you agree; you can re-transcribe older recordings with it.
 - **Local AI:** the built-in AI engine (or LM Studio/Ollama on this PC) used for titles, summaries, reminders and Ask.
-- **Conversations:** how long a pause starts a new capture (3 minutes by default).
+- **Conversations:** how long a pause with nobody speaking starts a new capture (3 minutes by default).
 - **Protect recordings on the pendant:** encrypts new recordings on the pendant with a key only this PC holds. **Save the recovery key** somewhere safe; it is the only way to read those recordings on another PC.
 - **Limitless history:** imports your Limitless data export (.zip): conversations, reminders and Ask chats appear in Captures on the days they happened. The export has no audio.
 - **App preferences:** **Close to system tray** (on by default) keeps UnWind copying and recording after you close its window. The tray icon's menu has **Open UnWind**, **Sync now** and **Quit UnWind**.

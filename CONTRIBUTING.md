@@ -65,12 +65,14 @@ build leaves Google out.
 ```powershell
 $env:UNWIND_UNSIGNED = '1'
 npm run build:ui
-npx electron-builder --win portable --x64 '--config.directories.output=release-<version>'
-.\.venv\Scripts\python.exe scripts/verify_portable.py release-<version>\UnWind-<version>-x64-Portable.exe --unsigned --allow-no-google
+npx electron-builder --win nsis portable --x64 '--config.directories.output=release-<version>'
+.\.venv\Scripts\python.exe scripts/verify_portable.py release-<version>\UnWind-<version>-x64-Setup.exe --unsigned --allow-no-google
 ```
 
-The package check verifies the packaged files byte for byte against the source and writes
-`docs/package-checks/PACKAGE_CHECK_<version>.json`.
+This builds the installer (`UnWind-<version>-x64-Setup.exe`: Start menu shortcut, an asked desktop shortcut and
+an uninstaller, see `build/installer.nsh`) and the no-install portable exe. The package check verifies the
+packaged files byte for byte against the source and writes a report under `docs/package-checks/`; run it on
+each exe. It needs 7-Zip (`--sevenzip <path to 7z.exe>` if it is not on the PATH).
 
 ## Where things are
 

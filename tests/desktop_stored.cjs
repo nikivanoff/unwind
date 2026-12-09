@@ -128,7 +128,7 @@ async function scenario(mode) {
   page = await app.firstWindow();
   await page.waitForFunction(() => !!window.pendant);
   let state = await until(s => s.runtime.ready && !s.runtime.starting && !s.runtime.transcriptionStarting);
-  assert.equal(state.appVersion, '0.3.6');
+  assert.equal(state.appVersion, '0.3.15');
   await request('setSettings', { autoSync: false, autoTranscribe: false }); // Automatic policy has dedicated polling coverage.
   assert.equal(state.runtime.transcriptionBootstrappedBeforeInput, true);
   await page.getByRole('button', { name: 'Device', exact: true }).click();

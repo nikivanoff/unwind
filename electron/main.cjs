@@ -11,6 +11,8 @@ const {preferredDevice,preferenceStatus,validatedPreferredConnection,rememberPre
 const {Polling,fingerprint,validSyncMinutes,upgradeSyncDefault}=require('./polling.cjs');
 const {AutoTranscription,enrollCapture,enrollPart,enrollUpgrade,hasTranscript}=require('./autotranscription.cjs');
 const {MeetingRecorder}=require('./meeting.cjs');
+const {StatePump}=require('./state_pump.cjs');
+const {createPendantLog}=require('./pendant_log.cjs');
 const captureExports=require('./exports.cjs');
 const categories=require('./categories.cjs');
 const backup=require('./backup.cjs');
@@ -105,7 +107,11 @@ if (testRoot) {
   if (!resolved.startsWith(path.resolve(os.tmpdir())+path.sep)) throw new Error('Test data must be isolated under the temporary directory.');
   app.setPath('userData',resolved);
 }
-if (dataFolder?.outcome!=='in-use'&&!app.requestSingleInstanceLock()) { app.quit(); }
+// `UnWind.exe --quit` asks the running app to quit properly (workers shut down, journals
+// closed). Closing the window only hides it to the tray, so an update or a switch of builds
+// had no clean way to stop it. With nothing running, --quit just exits.
+const quitRequested=(process.argv||[]).includes('--quit');
+if (dataFolder?.outcome!=='in-use'&&(!app.requestSingleInstanceLock()||quitRequested)) { app.quit(); }
 let win, tray, vault, library, key, worker, sttWorker, root, quitting=false, shuttingDown=false;
 let transcriptionEpoch=0, inferenceOutstanding=false, operationBusy=false;
 let runtimeStarting=false, transcriptionStarting=false, sttGeneration=0;
@@ -150,7 +156,7 @@ function snapshot() {
   try{const h=history?.summary();if(h)historySummary={conversations:h.conversations||0,reminders:h.reminders||0,chats:h.chats||0,importedAt:h.importedAt||null,days:h.days||{}};}catch{historySummary={error:'Imported Limitless history could not be opened. Nothing was changed.'};}
   dropStaleDuplicateScan();
   const {list:conversations,stats:conversationStats}=currentConversations();
-  return {appVersion:app.getVersion(),meeting:meetingRecorder?.snapshot()||{active:false},micFault:micStatus?.fault?{...micStatus,restartedAt:micRestart}:null,telemetryBackfill,lastAutoFree,mcp:assistant?.mcpSnapshot()||null,semantic:semanticIndex?.status()||null,llmEngine:llmEngine?{...llmEngine.snapshot(),choice:engineChoice(library?.settings||{})}:null,transcriptionHardware,modelInstall,sessions,conversations,conversationStats,backupProgress,calendar:library?{...calendar.snapshot(library),providers:Object.fromEntries(Object.keys(calendarSync.PROVIDERS).map(p=>[p,{label:calendarSync.PROVIDERS[p].label,configured:!!calendarConfig()[p]?.clientId}])),syncing:calendarSyncing}:null,categories:library?categories.snapshot(library):{list:[],byCapture:{}},duplicateScan,historySummary,historyImport,ai:aiQueue?.snapshot()||null,settings,autoSync:polling?.snapshot(),autoTranscription:autoTranscription?.snapshot(),runtime:{...runtime,starting:runtimeStarting,transcriptionStarting},device,encryption,capture,transcription,storage:{encrypted:!!vault,location:root||'',bytes},notices};
+  return {appVersion:app.getVersion(),meeting:meetingRecorder?.snapshot()||{active:false},micFault:micStatus?.fault?{...micStatus,restartedAt:micRestart}:null,pendant:pendantVitals||pendantContact?{...(pendantVitals||{heardMs:null}),contactMs:pendantContact}:null,telemetryBackfill,lastAutoFree,mcp:assistant?.mcpSnapshot()||null,semantic:semanticIndex?.status()||null,llmEngine:llmEngine?{...llmEngine.snapshot(),choice:engineChoice(library?.settings||{})}:null,transcriptionHardware,modelInstall,sessions,conversations,conversationStats,backupProgress,calendar:library?{...calendar.snapshot(library),providers:Object.fromEntries(Object.keys(calendarSync.PROVIDERS).map(p=>[p,{label:calendarSync.PROVIDERS[p].label,configured:!!calendarConfig()[p]?.clientId}])),syncing:calendarSyncing}:null,categories:library?categories.snapshot(library):{list:[],byCapture:{}},duplicateScan,historySummary,historyImport,ai:aiQueue?.snapshot()||null,settings,autoSync:polling?.snapshot(),autoTranscription:autoTranscription?.snapshot(),runtime:{...runtime,starting:runtimeStarting,transcriptionStarting},device,encryption,capture,transcription,storage:{encrypted:!!vault,location:root||'',bytes},notices};
 }
 // Conversations are rebuilt only when something they are derived from changes:
 // recordings (ids, timing, transcripts, titles), tombstones, AI results or the gap.
@@ -228,7 +234,18 @@ function noteSyncStatus(){
     if(root)fs.writeFileSync(path.join(root,'audio','.sync-status.json'),note);
   }catch{}
 }
-function broadcast() { if(win&&!win.isDestroyed()) win.webContents.send('pendant:state',snapshot()); updateTray(); }
+// The window's state updates are paced (state_pump.cjs): one at a time, acknowledged,
+// collapsed while the window is busy or hidden. Unpaced, a long copy killed the page.
+const windowUp=()=>!!win&&!win.isDestroyed()&&!win.webContents.isCrashed();
+const windowVisible=()=>windowUp()&&win.isVisible()&&!win.isMinimized();
+const statePump=new StatePump({send:()=>{if(!windowUp())return false;win.webContents.send('pendant:state',snapshot());},visible:windowVisible});
+function broadcast() { statePump.request(); updateTray(); }
+// Copy progress (many events a second) goes as a small patch, never the whole state.
+let lastCapturePatch=0;
+function broadcastCapture(){
+  const now=Date.now();if(now-lastCapturePatch<400)return;lastCapturePatch=now;
+  if(windowVisible())win.webContents.send('pendant:patch',{capture});
+}
 function persist() { dropStaleDuplicateScan(); if(vault) vault.save(library); broadcast(); autoTranscription?.kick(); aiQueue?.kick(); }
 // Deleting a recording also deletes what the local AI derived from it: the
 // results of every conversation it was part of and their reminder records.
@@ -293,7 +310,7 @@ let recoveryCounts=new Map();
 const RECOVERY_PLURALS=[
   [/^No playable stored audio was verified\b/,n=>`${n} stored copies hold no playable audio; their encrypted evidence is kept`],
   [/^Playable audio preserved; source custody\/integrity verification failed\b|^Saved audio exists but source integrity was not verified\b/,n=>`${n} stored copies kept playable audio, but their source integrity was not verified; their encrypted evidence is kept`],
-  [/^Audio recovery failed; encrypted custody evidence retained\b/,n=>`Audio recovery failed for ${n} recordings; their encrypted custody evidence is kept`],
+  [/^An interrupted recording left a file that could not be turned into audio\b/,n=>`${n} interrupted recordings left files that could not be turned into audio. The files are kept, and anything still on the pendant is copied again at the next sync`],
 ];
 function recoveryNotice(text,n){if(n<2)return text;const plural=RECOVERY_PLURALS.find(([re])=>re.test(text));return plural?plural[1](n):`${n} recordings: ${text}`;}
 function noteRecovery(text){
@@ -428,7 +445,8 @@ let lastAutoFree=null;
 // polling, backfills and manual device actions wait while it is non-zero.
 let backgroundBusy=0;
 const anyBusy=()=>operationBusy||backgroundBusy>0;
-const FREE_QUIET_MS=2*60*1000,FREE_DEFER_MS=15*60*1000;let freeDeferredSince=0;
+const COPY_TEXT_LIMIT=20*1024*1024;
+const FREE_QUIET_MS=2*60*1000,FREE_DEFER_MS=15*60*1000,FREE_FOLLOW_UP_PAGES=500;let freeDeferredSince=0;
 async function autoFreePendant(result){
   if(library?.settings?.autoFreePendant===false||shuttingDown||!worker||!runtime.ready)return;
   if(result?.mode!=='stored'||result.interrupted||result.empty===true)return;
@@ -459,11 +477,17 @@ async function autoFreePendant(result){
     if(device.status!=='connected'||device.address!==preferred.address)return;
     const freed=await worker.call('release_synced',{expectedOldest:preview.oldest,expectedThrough:preview.throughPage,expectedSession:preview.currentSession},300000);
     lastAutoFree={at:new Date().toISOString(),pages:preview.pages,confirmed:freed?.confirmed===true};
+    logPendant('free','automatic',freed?.confirmed===true,preview.pages);
     // The pendant now holds only what came after the proof: the next copy is
     // short, so no retry backoff from the copy's leftover page or two.
-    polling?.clearBackoff();polling?.invalidate();if(!polling?.running)polling?.schedule();
+    // After a large free, back in a minute, not a whole interval: the pendant is still catching
+    // up and recorded meanwhile. After a small one the usual interval stands: freeing writes a
+    // line to the pendant's own log, which is a new page to copy and free, so coming straight
+    // back turned an idle pendant into a copy-and-free loop every minute (0.3.10).
+    polling?.clearBackoff();polling?.invalidate();if(preview.pages>=FREE_FOLLOW_UP_PAGES)polling?.soon();
     try{await operations.refreshPendantStatus();}catch{}
   }catch(e){
+    logPendant('free','automatic',false);
     lastAutoFree={at:new Date().toISOString(),pages:0,confirmed:false,error:String(e?.message||'Freeing pendant space failed').slice(0,300)};
   }
   broadcast();
@@ -473,12 +497,27 @@ function runBackfills(){return backfillTimelines().finally(()=>backfillTelemetry
 // errors, then days of RECORDING with no audio saved) until it restarts. The
 // worker reads that from the pendant log in copied pages; the app shows it and
 // offers a restart. micStatus is descriptive only: it never blocks a copy.
+// What the app asked the pendant to do (pendant_log.cjs): written beside the sync status, content-free.
+let pendantLog=null,pendantLogRoot=null,copyOrigin='automatic';
+function logPendant(command,origin,ok=true,count){try{if(!root)return;if(pendantLogRoot!==root){pendantLog=createPendantLog({file:path.join(root,'audio','.pendant-commands.json')});pendantLogRoot=root;}pendantLog.add(command,origin,ok,count);if(ok&&command!=='connection_lost'&&command!=='disconnect')pendantContact=Date.now();}catch{}}
+// When this PC last got an answer from the pendant, on the PC's own clock (the pendant's clock can be wrong).
+let pendantContact=null;
+// What the pendant last said about itself (worker telemetry.vitals), for the always-visible pendant line.
+let pendantVitals=null;
+function safeVitals(value,newestMs){
+  const ms=v=>Number.isSafeInteger(v)&&v>0?v:null,v=value&&typeof value==='object'?value:{},out={heardMs:ms(newestMs)};
+  if(Number.isInteger(v.battery?.soc)&&v.battery.soc>=0&&v.battery.soc<=100)out.battery={percent:v.battery.soc,atMs:ms(v.battery.epochMs),charging:typeof v.battery.charging==='boolean'?v.battery.charging:null};
+  if(typeof v.recording?.on==='boolean')out.recording={on:v.recording.on,atMs:ms(v.recording.epochMs)};
+  if(ms(v.restarts?.lastBootMs))out.restarts={lastMs:v.restarts.lastBootMs,lastDay:Number.isInteger(v.restarts.lastDay)&&v.restarts.lastDay>=0?v.restarts.lastDay:0};
+  return out.heardMs||out.battery||out.recording?out:null;
+}
 let micStatus=null,micRestart=null,autoRestartedFor=null,lastAutoRestartAt=0,autoRestartRetry=null;
 const AUTO_RESTART_GAP_MS=15*60*1000;
 async function refreshMicStatus(){
   if(shuttingDown||!worker||!runtime.ready)return;
   try{const value=await worker.call('mic_status',{},15000);const next=value&&value.fault===true?{fault:true,pageIndex:value.pageIndex,epochMs:Number.isSafeInteger(value.epochMs)?value.epochMs:null,errors:value.errors|0}:{fault:false};
-    if(JSON.stringify(next)!==JSON.stringify(micStatus)){micStatus=next;if(!next.fault)micRestart=null;broadcast();}}catch{}
+    const vitals=safeVitals(value?.vitals,value?.newestMs);
+    if(JSON.stringify(next)!==JSON.stringify(micStatus)||JSON.stringify(vitals)!==JSON.stringify(pendantVitals)){micStatus=next;pendantVitals=vitals;if(!next.fault)micRestart=null;broadcast();}}catch{}
   await autoRestartPendant();
 }
 // A faulted mic stays dead until the pendant restarts, so the app restarts it:
@@ -493,12 +532,13 @@ async function autoRestartPendant(){
   }
   autoRestartedFor=micStatus.pageIndex;lastAutoRestartAt=Date.now();
   operationBusy=true;runningOperation='restartPendant';
-  try{await sendRestart();note('Your pendant’s microphone had stopped working, so UnWind restarted the pendant. Recordings on it are kept.');}
+  try{await sendRestart('automatic');note('Your pendant’s microphone had stopped working, so UnWind restarted the pendant. Recordings on it are kept.');}
   catch(e){note('Your pendant’s microphone has stopped working, and an automatic restart did not go through. Use Restart pendant.');}
   finally{operationBusy=false;runningOperation=null;operationCleared();}
 }
-async function sendRestart(){
-  await worker.call('restart_device',{},20000);
+async function sendRestart(origin='you'){
+  try{await worker.call('restart_device',{},20000);}catch(e){logPendant('restart',origin,false);throw e;}
+  logPendant('restart',origin,true);
   micRestart=new Date().toISOString();broadcast();
   setTimeout(()=>{if(!shuttingDown)polling?.schedule(1000);},20000).unref?.();  // the check reconnects first, then copies
 }
@@ -654,9 +694,20 @@ function hideAutomaticEvidence(items){
   if(hidden.size)library.sessions=library.sessions.filter(s=>!hidden.has(s.id));
   // Journals/source custody are intentionally retained, not deleted.
 }
+// What start-up recovery (and the worker's later check of leftover files) found without an error.
+function applyRecoveryInfo(info){
+  if(info.classification==='redundant_journal'&&library.recoveryNoticed?.includes(info.sessionId))library.recoveryNoticed=library.recoveryNoticed.filter(x=>x!==info.sessionId);
+  const item=library.sessions.find(s=>s.id===info.sessionId);
+  if(item&&!vault.hasAudio(item.id)&&['empty','duplicate','no_audio','redundant_journal'].includes(info.classification)){item.evidenceOnly=true;item.recoveryClassification=info.classification;}
+}
 async function captureFailure(rootId,message,quiet=false,diagnostic=null,recovery=false){
   const items=captureItems(rootId);
-  const stored=items.some(s=>s.captureMode==='stored');
+  // A leftover file that cannot be rebuilt is reported once, not at every start (the worker clears it
+  // by itself as soon as every recording in it is proven saved elsewhere).
+  const leftover=recovery&&diagnostic?.category==='unrecoverable_journal'?message:'';
+  if(leftover){const seen=library.recoveryNoticed||[];if(seen.includes(rootId))return;if(!quiet)library.recoveryNoticed=[...seen,rootId].slice(-1000);}
+  // The worker reports a leftover minutes after start: it never rewrites the report of a copy running now.
+  const stored=!leftover&&items.some(s=>s.captureMode==='stored');
   const failure=copyFailure({...captureReport,...diagnostic,message},diagnostic?.phase||'copy');
   if(stored){captureReport=safeCopyDiagnostics({...captureReport,...diagnostic,phase:failure.phase,category:failure.category,complete:false});message=failure.reason+'. Saved audio may be incomplete; pendant recordings were not deleted.';}
   for(const s of items)markInterrupted(s,message);
@@ -666,7 +717,7 @@ async function captureFailure(rootId,message,quiet=false,diagnostic=null,recover
   finishStoredAttempt({sessionId:rootId},false,failure);persist();
   await reconcileAudio(items);
   hideAutomaticEvidence(items);persist();
-  if(!quiet&&!shuttingDown)(recovery?noteRecovery:note)(items[0]?.captureWarning||message);
+  if(!quiet&&!shuttingDown)(recovery?noteRecovery:note)(leftover||items[0]?.captureWarning||message);
 }
 function applyCapture(result,interrupted=!!result?.interrupted) {
   if(!result?.sessionId) return;
@@ -763,19 +814,20 @@ async function startWorker() {
       const record=safeBluetoothRecord(data);
       if(record){bluetooth.lastConnection=record;device={...device,stage:record.phase};broadcast();}
     }
-    if(event==='capture'&&capture.sessionId===data.sessionId) {const report=safeCopyDiagnostics({...captureReport,...data});if(report){captureReport=report;capture={...capture,...report};broadcast();}}
+    if(event==='capture'&&capture.sessionId===data.sessionId) {const report=safeCopyDiagnostics({...captureReport,...data});if(report){captureReport=report;capture={...capture,...report};broadcastCapture();}}
     if(event==='capture_diagnostic'){captureReport=safeCopyDiagnostics({...captureReport,...data});broadcast();}
     if(event==='capture_segment'&&capture.active&&capture.mode==='stored'&&capture.sessionId===data.sessionId){
       if(upsertPart(library,data.sessionId,data.part,true)){enrollPart(library,data.sessionId,data.part,sid=>vault.hasAudio(sid));persist();}
     }
-    if(event==='capture_stopped'){setTimeout(()=>void runBackfills(),5000);applyCapture(data,!!data.interrupted);if(data.mode==='stored'){backgroundBusy++;void (operationBusy?Promise.resolve():operations.refreshPendantStatus()).catch(()=>{}).then(()=>autoFreePendant(data)).finally(()=>{backgroundBusy--;broadcast();operationCleared();});}}
+    if(event==='capture_stopped'){if(data?.mode==='stored')logPendant('copy_end',copyOrigin,data.complete===true);setTimeout(()=>void runBackfills(),5000);applyCapture(data,!!data.interrupted);if(data.mode==='stored'){backgroundBusy++;void (operationBusy?Promise.resolve():operations.refreshPendantStatus()).catch(()=>{}).then(()=>autoFreePendant(data)).finally(()=>{backgroundBusy--;broadcast();operationCleared();});}}
+    if(event==='recovery_info'&&data?.classification==='redundant_journal'&&library){applyRecoveryInfo(data);persist();broadcast();}
     if(event==='capture_error'||event==='recovery_error'){
       for(const part of data.parts||[]){upsertPart(library,data.sessionId,part);enrollPart(library,data.sessionId,part,sid=>vault.hasAudio(sid));}
       const quiet=library.sessions.find(s=>s.id===data.sessionId)?.autoSyncOrigin||event==='recovery_error'&&(data.category==='empty_journal'||data.category==='no_audio'||data.empty===true||data.evidenceOnly===true);
       void captureFailure(data.sessionId,data.error||'Encrypted recording recovery is required.',quiet,data,event==='recovery_error');
     }
     if(event==='encryption_status'){encryption=safeEncryptionStatus(data);broadcast();}
-    if(event==='device_lost') {lastDirectReconnect=0;++connectionEpoch;polling?.invalidate();device={...device,status:'disconnected',error:'',autoConnectSummary:'Bluetooth connection was lost. The pendant may still be recording internally; app-open polling will retry when allowed.'};broadcast();}
+    if(event==='device_lost') {logPendant('connection_lost','automatic',true);lastDirectReconnect=0;++connectionEpoch;polling?.invalidate();device={...device,status:'disconnected',error:'',autoConnectSummary:'Bluetooth connection was lost. The pendant may still be recording internally; app-open polling will retry when allowed.'};broadcast();}
     if(event==='transcription'&&transcription.busy&&transcription.sessionId===data.sessionId) {transcription.progress=Math.max(0,Math.min(100,(Number(data.progress)||0)*100));broadcast();}
   });
   worker.on('fault',message=>{
@@ -802,10 +854,7 @@ async function startWorker() {
       markInterrupted(s,'Recovered from an interrupted encrypted capture. Check for missing audio.');
       const rootId=s.groupId||s.id;if(library.sessions.find(x=>x.id===rootId)?.autoTranscriptionCapture){s.captureMode='stored';enrollPart(library,rootId,{...r,partIndex:s.partIndex||1,audioFormat:'wav'},sid=>vault.hasAudio(sid));}
     }
-    for(const info of init.recoveryInfo||[]){
-      const item=library.sessions.find(s=>s.id===info.sessionId);
-      if(item&&!vault.hasAudio(item.id)&&['empty','duplicate','no_audio'].includes(info.classification)){item.evidenceOnly=true;item.recoveryClassification=info.classification;}
-    }
+    for(const info of init.recoveryInfo||[])applyRecoveryInfo(info);
     for(const part of init.finalizedParts||[])mergeFinalizedPart(part);
     let cursor=init.partsCursor;
     while(Number.isInteger(cursor)&&cursor>=0&&!shuttingDown){
@@ -901,7 +950,7 @@ async function startupReconnect(poll=false){
     phase='connect';bluetooth.lastConnection=null;
     device={status:'connecting',name:'',address:'',error:'',stage:'client_creation',autoConnectReason:'connecting',autoConnectSummary:'Reconnecting your preferred pendant…'};broadcast();
     let result;
-    try{result=await native.call('connect',{address:preferred.address,...(direct?{preferred:true}:{})},90000);}
+    try{result=await native.call('connect',{address:preferred.address,...(direct?{preferred:true}:{})},90000);logPendant('connect','automatic',true);}
     catch(e){
       if(!direct)throw e;
       if(!active())return false;
@@ -926,6 +975,13 @@ function safeReconnectReason(value){return ['no_preference','invalid_preference'
 function syncScope(){const preferred=preferredDevice(library?.settings);return preferred&&device.status==='connected'&&device.address===preferred.address?JSON.stringify([preferred.address,connectionEpoch]):null;}
 function manualInference(){return (inferenceOutstanding||transcription.busy)&&!transcription.automatic;}
 function pollingContext(){return {settings:library?.settings,ready:!!vault&&runtime.ready&&!runtimeStarting&&runtime.capabilities.storage&&runtime.capabilities.ble&&runtime.capabilities.capture,busy:anyBusy(),capture:capture.active,inference:manualInference(),playback:!!playbackSession,setup:['scanning','connecting'].includes(device.status),connected:device.status==='connected',disconnectedByUser:reconnectSuppressed};}
+// Resend the delete for pages already proven and freed (worker continue_release). The pendant
+// restarts after each delete, so every one sent is written to the command log.
+async function continueFreeing(){
+  const freeing=await worker.call('continue_release',{},60000).catch(()=>{logPendant('free','automatic',false);return null;});
+  if(freeing?.sent===true)logPendant('free','automatic',true);
+  return freeing?.sent===true;
+}
 async function automaticCheck(){
   operationBusy=true;runningOperation='automaticCheck';let phase='scan';
   try{
@@ -936,8 +992,7 @@ async function automaticCheck(){
     // catches up it streams the deleted pages again, so finish freeing first.
     if(library.settings.autoFreePendant!==false){
       phase='free';
-      const freeing=await worker.call('continue_release',{},60000).catch(()=>null);
-      if(freeing?.sent===true)return {kind:'freeing',checked:true};
+      if(await continueFreeing())return {kind:'freeing',checked:true};
     }
     const value=fingerprint(device.storage,syncScope());
     if(shuttingDown||polling.suspended||playbackSession||manualInference()||capture.active)return {checked:true};
@@ -1131,7 +1186,7 @@ const operations={
     if(device.status==='connected') throw new Error('Disconnect the current device first.');
     bluetooth.lastConnection=null;device={status:'connecting',name:'',address:'',error:'',stage:'client_creation'};broadcast();
     try {
-      const r=await worker.call('connect',{address:args.address},90000);
+      const r=await worker.call('connect',{address:args.address},90000);logPendant('connect','you',true);
       if(!validatedPreferredConnection(r,args.address,bluetooth.lastConnection)){try{await worker.call('disconnect',{},30000);}catch{}throw new Error('The pendant connection was not validated. No preference was saved.');}
       device={status:'connected',name:r.name||'Limitless Pendant',address:r.address,error:'',stage:'complete'};
       reconnectSuppressed=false;++connectionEpoch;polling?.invalidate();
@@ -1148,6 +1203,7 @@ const operations={
     try{
       const value=await worker.call('get_device_status',{},15000),storage=safeStorageRecord(value);
       if(!storage)throw new Error('The pendant did not return a complete valid capacity report. Capacity is unknown, not empty.');
+      pendantContact=Date.now();
       if(device.address===address&&device.status==='connected')device={...device,storage,storageReadAt:new Date().toISOString(),storageLoading:false,storageError:''};
       broadcast();return snapshot();
     }catch(e){if(device.address===address)device={...device,storageLoading:false,storageError:e.message};broadcast();throw e;}
@@ -1155,7 +1211,7 @@ const operations={
   async setPendantBrightness(args){
     needWorker('ble');if(device.status!=='connected'||capture.active)throw new Error('Connect the pendant and finish any transfer before changing brightness.');
     if(!Number.isInteger(args.brightness)||args.brightness<1||args.brightness>100)throw new Error('Choose a visible LED brightness between 1 and 100.');
-    await worker.call('set_led_brightness',{brightness:args.brightness},15000);
+    await worker.call('set_led_brightness',{brightness:args.brightness},15000);logPendant('light','you',true,args.brightness);
     device={...device,lastSentBrightness:args.brightness};broadcast();return snapshot();
   },
   async startStoredSync(args,automatic=false,checkedStorage=null){
@@ -1169,7 +1225,7 @@ const operations={
     enrollCapture(item);
     library.sessions.unshift(item);captureReport=null;capture={active:true,mode:'stored',autoSyncOrigin:automatic,sessionId:sid,startedAt:now,frames:0,seconds:0,gaps:0};persist();
     try{
-      const result=await worker.call('start_sync',{sessionId:sid},30000);
+      const result=await worker.call('start_sync',{sessionId:sid},30000);copyOrigin=automatic?'automatic':'you';logPendant('copy_start',copyOrigin,result?.started!==false);
       // A native second snapshot that differs invalidates the optimization; the
       // completion cache is NEVER taken from a later post-copy capacity read.
       if(syncAttempt?.sid===sid){syncAttempt.snapshotValidated=Number.isInteger(result.oldest)&&result.oldest===checkedStorage?.oldest&&result.newest===checkedStorage?.newest;if(!syncAttempt.snapshotValidated&&!result.empty)syncAttempt.fingerprint=null;}
@@ -1219,6 +1275,7 @@ const operations={
     const accepted=await confirm('Permanently free verified synced space on the pendant?',`This removes ${preview.pages} device pages, from ${preview.oldest} through ${preview.throughPage}. Their verified encrypted originals and playable local audio must remain in this Windows library. Unsynced later pages are not included. This cannot be undone on the pendant.`, 'Free verified space');
     if(!accepted)return snapshot();
     const result=await worker.call('release_synced',{expectedOldest:preview.oldest,expectedThrough:preview.throughPage,expectedSession:preview.currentSession},30000);
+    logPendant('free','you',result.confirmed===true,preview.pages);
     note(result.confirmed===true?'Verified synced pages were released and the pendant status confirmed the change.':'The release write was attempted, but reclaimed space is not confirmed. Refresh capacity; do not assume the pendant is empty.');
     try{await operations.refreshPendantStatus();}catch{}
     return snapshot();
@@ -1227,7 +1284,7 @@ const operations={
     reconnectSuppressed=true;++reconnectEpoch;
     ++connectionEpoch;polling?.invalidate();
     needWorker();if(capture.active)throw new Error('Stop PC capture first. This does not mute the pendant.');
-    await worker.call('disconnect',{},30000);device={status:'disconnected',name:'',address:'',error:''};broadcast();return snapshot();
+    await worker.call('disconnect',{},30000);logPendant('disconnect','you',true);device={status:'disconnected',name:'',address:'',error:''};broadcast();return snapshot();
   },
   async startCapture(args){
     await autoTranscription?.pause('live_capture',true);
@@ -1535,6 +1592,14 @@ const operations={
   },
   // One Ask chat as Markdown or text (the Ask page and the floating chat), or its
   // Markdown on the clipboard. Read from the encrypted chat store by id, never from the page.
+  // The page cannot write to the clipboard itself (only the meeting recorder's permissions are granted),
+  // so every Copy button comes through here. Text only, bounded.
+  async copyText(args){
+    const text=args?.text;
+    if(typeof text!=='string'||!text)throw new Error('Nothing to copy.');
+    if(text.length>COPY_TEXT_LIMIT)throw new Error('That is too long for the clipboard. Use Download instead.');
+    clipboard.writeText(text);return {copied:true};
+  },
   async exportChat(args){
     const format=args?.format;
     if(!['md','txt','copy'].includes(format))throw new Error('Unknown chat export format.');
@@ -1662,7 +1727,7 @@ const operations={
 // before keep their stored false only until this runs once; a choice made after is kept.
 function upgradeTrayDefault(settings){if(settings.closeToTrayDefault===true)return false;settings.closeToTray=true;settings.closeToTrayDefault=true;return true;}
 async function runOperation(method,args={}){
-  const readOnly=['getState','getAudio','getGuide','getHistoryMonth','openMeetingLink','calendarCreate','calendarUpdate','calendarDelete','calendarSetAutoRecord','calendarSetAutoRecordAll','calendarSyncNow','calendarConnect','calendarDisconnect','exportCapture','exportChat','setCaptureCategories','setCategoryList','copyRuntimeDiagnostics','playbackActivity','getHistoryDay','getReminders','setReminderStatus','getTelemetry','startMeeting','meetingChunk','stopMeeting','editConversation','undoConversationEdit','search','searchItem','askList','askGet','askSend','askStop','askDelete','mcpConfigure','mcpRegenerateToken','cancelLlmInstall'].includes(method);
+  const readOnly=['getState','getAudio','getGuide','getHistoryMonth','openMeetingLink','calendarCreate','calendarUpdate','calendarDelete','calendarSetAutoRecord','calendarSetAutoRecordAll','calendarSyncNow','calendarConnect','calendarDisconnect','exportCapture','exportChat','copyText','setCaptureCategories','setCategoryList','copyRuntimeDiagnostics','playbackActivity','getHistoryDay','getReminders','setReminderStatus','getTelemetry','startMeeting','meetingChunk','stopMeeting','editConversation','undoConversationEdit','search','searchItem','askList','askGet','askSend','askStop','askDelete','mcpConfigure','mcpRegenerateToken','cancelLlmInstall'].includes(method);
   if(!readOnly&&anyBusy())throw new Error(backgroundBusy>0&&!operationBusy?'The app is finishing a background step (freeing pendant space or cleaning up). Please wait a moment.':busyMessage(runningOperation));
   if(!readOnly){operationBusy=true;runningOperation=method;manualOperationSeen=true;++reconnectEpoch;}
   try {return await operations[method](args);}catch(e){throw new Error(e.message||'Operation failed.');}finally{if(!readOnly){operationBusy=false;runningOperation=null;broadcast();autoTranscription?.kick();operationCleared();}}
@@ -1691,11 +1756,11 @@ async function shutdown(){
   try {if(worker&&runtime.ready){if(capture.active)applyCapture(await worker.call('stop_capture',{},15000),true);await worker.call('shutdown',{},10000);}}catch{}
   worker?.kill();key?.fill(0);
 }
-app.on('second-instance',()=>{if(win){win.show();win.focus();}});
+app.on('second-instance',(_event,argv)=>{if(Array.isArray(argv)&&argv.includes('--quit')){quitting=true;app.quit();return;}if(win){win.show();win.focus();}});
 app.on('before-quit',event=>{if(!shuttingDown){event.preventDefault();quitting=true;shutdown().finally(()=>app.quit());}});
 app.on('window-all-closed',()=>{if(!library?.settings.closeToTray||quitting)app.quit();});
 app.whenReady().then(async()=>{
-  if(dataFolder?.outcome==='in-use')return; // app.exit is under way: never open a library here
+  if(dataFolder?.outcome==='in-use'||quitRequested)return; // app.exit/quit is under way: never open a library here
   root=path.join(app.getPath('userData'),'private');fs.mkdirSync(root,{recursive:true,mode:0o700});
   try {
     const keyFile=path.join(root,'key.dpapi');
@@ -1758,6 +1823,9 @@ app.whenReady().then(async()=>{
   win.on('close',event=>{if(!quitting&&library.settings.closeToTray){event.preventDefault();win.hide();
     if(!library.settings.trayHintShown){library.settings.trayHintShown=true;persist();try{tray?.displayBalloon({title:'UnWind is still running',content:'It keeps copying and recording in the tray. Right-click the tray icon and choose Quit UnWind to exit.',iconType:'info'});}catch{}}}});
   win.once('ready-to-show',()=>{win.show();broadcast();});
+  // The window confirms each state update; showing it again sends the newest state at once.
+  ipcMain.on('pendant:state-ack',event=>{if(event.sender===win.webContents)statePump.ack();});
+  for(const shown of ['show','restore'])win.on(shown,()=>{statePump.request();statePump.wake();});
   if(dataFolder?.leftover)note(`An older Pendant Local was started after the move to UnWind and made a second, separate library in ${dataFolder.leftover}. UnWind does not use it. Recordings it copied are only there.`);
   ipcMain.handle('pendant:request',async(event,method,args={})=>{
     if(event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)throw new Error('Unauthorized desktop request.');
@@ -1771,7 +1839,20 @@ app.whenReady().then(async()=>{
   setInterval(()=>void autoRecordTick(),15000).unref?.();
   setInterval(()=>void syncCalendars(),10*60*1000).unref?.();setTimeout(()=>void syncCalendars(),20000).unref?.();
   polling=new Polling({context:pollingContext,check:automaticCheck,changed:()=>{broadcast();noteSyncStatus();},now:pollNow,setTimer:(fn,delay)=>setTimeout(fn,delay/pollScale)});
-  win.webContents.on('render-process-gone',()=>{playbackSession=null;broadcast();autoTranscription?.kick();});
+  // Self-healing window (the app runs around the clock): a page process that died or hung is
+  // reloaded, at most 5 times in 10 minutes. Copying, transcription and AI live in other
+  // processes and are not interrupted. Record this PC captures in the page, so it is closed.
+  let windowReloads=[],hangTimer=null;
+  const reloadWindow=why=>{
+    const now=Date.now();windowReloads=windowReloads.filter(t=>now-t<10*60*1000);
+    if(shuttingDown||!win||win.isDestroyed()||windowReloads.length>=5)return;
+    windowReloads.push(now);
+    try{if(meetingRecorder?.snapshot().active){meetingRecorder.stop('window');note('The window restarted, so Record this PC was stopped; what it had recorded is saved.');}}catch{}
+    setTimeout(()=>{try{if(win&&!win.isDestroyed()){win.webContents.reload();statePump.reset();note(`The UnWind window restarted itself (${why}). Your recordings and the pendant copy were not affected.`);}}catch{}},1500).unref?.();
+  };
+  win.webContents.on('render-process-gone',(_event,details)=>{playbackSession=null;autoTranscription?.kick();if(details?.reason!=='clean-exit')reloadWindow(details?.reason==='oom'?'it ran out of memory':'its page stopped');});
+  win.on('unresponsive',()=>{if(hangTimer)return;hangTimer=setTimeout(()=>{hangTimer=null;try{win.webContents.forcefullyCrashRenderer();}catch{}},30000);hangTimer.unref?.();});
+  win.on('responsive',()=>{clearTimeout(hangTimer);hangTimer=null;});
   powerMonitor.on('suspend',()=>{
     try{meetingRecorder?.stop('suspend');}catch{}
     void llmEngine?.stop().catch(()=>{});  // restarts on the next AI request after resume

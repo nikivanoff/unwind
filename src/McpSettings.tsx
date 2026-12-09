@@ -1,3 +1,4 @@
+import { copyText } from './clipboard';
 import { useState } from 'react';
 import { Bot, Check, CircleAlert, Copy, KeyRound, LoaderCircle } from 'lucide-react';
 
@@ -11,7 +12,7 @@ export function genericConfig(url: string, token: string) { return JSON.stringif
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
-  return <button className="button compact" aria-label={label} onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }}>{done ? <Check size={14} /> : <Copy size={14} />} {done ? 'Copied' : 'Copy'}</button>;
+  return <button className="button compact" aria-label={label} onClick={() => { void copyText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }}>{done ? <Check size={14} /> : <Copy size={14} />} {done ? 'Copied' : 'Copy'}</button>;
 }
 
 export function McpSettings({ mcp, bridge }: { mcp?: McpSnapshot | null; bridge?: Bridge }) {

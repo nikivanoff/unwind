@@ -1,6 +1,6 @@
 {
   "name": "unwind",
-  "version": "0.3.6",
+  "version": "0.3.15",
   "private": true,
   "description": "UnWind: a private, local-only Windows app for the Limitless pendant. Copy, transcribe, search and ask about your own recordings.",
   "author": "UnWind contributors",
@@ -108,7 +108,13 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": false,
+      "shortcutName": "UnWind",
+      "uninstallDisplayName": "UnWind",
+      "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
       "artifactName": "UnWind-${version}-${arch}-Setup.${ext}"
     },
     "linux": {

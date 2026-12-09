@@ -66,13 +66,20 @@ function applyEdits(conversations, edits, sessions = []) {
   const store = edits && typeof edits === 'object' ? edits : {};
   const byConversation = new Map(conversations.map(c => [c.id, c]));
   // An override whose conversation id no longer exists (regrouped after a gap
-  // setting change) follows the conversation that still contains its first part.
+  // setting change, or a part split at a quiet stretch) follows the earliest
+  // conversation with speech that still contains its first part: one, never several.
   const orphans = Object.entries(store).filter(([id]) => !byConversation.has(id));
+  const adopted = new Map();
+  for (const [, v] of orphans) {
+    if (!v) continue;
+    const home = conversations.filter(c => !c.quiet && !store[c.id] && !adopted.has(c) && c.spans.some(s => s.sessionId === v.firstSessionId)).sort((a, b) => a.start - b.start)[0];
+    if (home) adopted.set(home, v);
+  }
   for (const c of conversations) {
-    let e = store[c.id];
-    if (!e) { const hit = orphans.find(([, v]) => v && c.spans.some(s => s.sessionId === v.firstSessionId)); if (hit) e = hit[1]; }
+    const e = store[c.id] || adopted.get(c);
     const members = [...new Set(c.spans.map(s => s.sessionId))].map(sid => byId.get(sid)).filter(Boolean);
-    if (members.some(s => s.userEdited === true || s.titleEdited === true)) c.edited = true;
+    // A quiet stretch cut out of an edited part stays hidden: the edit was to the talk around it.
+    if (!c.quiet && members.some(s => s.userEdited === true || s.titleEdited === true)) c.edited = true;
     if (!e) continue;
     if (typeof e.title === 'string' && e.title) c.title = e.title;
     if (typeof e.summary === 'string') c.summary = e.summary || undefined;

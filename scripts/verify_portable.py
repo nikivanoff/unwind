@@ -152,6 +152,9 @@ console.log(count);
                          'exactLlmEngineFiles': engine_files, 'amd64LlmEngine': True,
                          'signedFiles': signed_files, 'calendarProviders': calendar_providers},
               'limitation': 'Structural verification only. Windows launch, DPAPI and physical BLE/audio are not tested. The system Microsoft C++ x64 runtime prerequisite remains.'}
-    output = ROOT / 'docs' / 'package-checks' / ('PACKAGE_CHECK_' + version + '.json')
+    # The installer (…-Setup.exe) and the portable exe each get their own report.
+    kind = '-setup' if '-setup.' in exe.name.lower() else ''
+    report['file'] = exe.name
+    output = ROOT / 'docs' / 'package-checks' / ('PACKAGE_CHECK_' + version + kind + '.json')
     output.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2), flush=True)

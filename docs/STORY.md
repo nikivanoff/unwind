@@ -153,11 +153,9 @@ Tests and the type check pass before every change.
 
 ## What's next
 
-- **The website** at unwind.nikivanoff.com, with a privacy policy, so Google sign-in can leave its testing mode.
-- **Calendar sync live:** a real two-way test with Google, then Microsoft.
-- **A plain-language user guide** built from real screenshots.
-- **Beta:** the signed portable build to a few users, then a per-user installer that can update itself.
-- **Auto-record without the pendant,** using the PC's own microphone.
+- **Google's review** of the calendar sign-in, so the "unverified app" warning goes away.
+- **Better voice identification,** so a transcript shows who said each line.
+- **Updates from inside the app,** instead of downloading each new version yourself.
 - **A phone app** that records with the pendant or without it, and syncs to your PC.
 
 UnWind is an independent project. It is not affiliated with, endorsed by or supported by Limitless or Omi.

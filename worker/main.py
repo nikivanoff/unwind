@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audio import AudioError, OpusDecoder, TranscriptionCancelled, transcribe_local, transcription_resources, validate_model
 import protocol as protocol_module
 from protocol import SERVICE_UUID, TX_UUID, RX_UUID, ProtocolError, Reassembler, extract_live_audio, stream_command, time_command, fields, int_field, bytes_field, ble_wrapper, request_data
-from storage import AudioStore, StorageError, session_id
+from storage import AudioStore, StorageError, UNRECOVERABLE_JOURNAL, session_id
 from sync import EncryptedIndex, ReleaseLedger, Snapshot, parse_status, parse_device_info, parse_time_response, parse_ack, device_audio_key, generation_binding, device_hash_for, restart_namespaces, storage_buffers, page_audio_and_encrypted, page_clock, page_identity, page_identity_from_digest, page_status_only, verify_source_pages, validate_wav
 from timeline import PartTimeline
 from backfill import backfill_part
@@ -29,7 +29,7 @@ from health import inspect as inspect_health
 import pendant_crypto
 from bluetooth_diagnostics import classify as classify_bluetooth, message as bluetooth_message
 
-VERSION = '0.3.6'
+VERSION = '0.3.15'
 ARM_ROUNDS = 3  # SetServerPublicKey writes per connection when the GATT write fails.
 LIVE_ENCRYPTED_WARNING = 'The pendant sent encrypted audio that no key on this PC can unlock'
 MAX_LINE = 65536
@@ -54,6 +54,10 @@ PHASE_CATEGORIES = {'notification_journal': 'storage', 'notification_parse': 'pr
                     'snapshot_verify': 'source_custody'}
 
 
+STORED_IDLE_SECONDS = 5      # pendant silence that ends a stored copy
+CAPTURE_TICK_SECONDS = 0.5
+LATE_TICK_SECONDS = 1.5      # a timer tick this late means the event loop itself was stalled
+LEFTOVER_DELAY_SECONDS = 30  # start-up settles first; see resolve_leftovers
 RESET_DEVICE_FIELD = 11  # ServerCommandMsg.reset_device (reboot)
 
 
@@ -97,6 +101,9 @@ class Capture:
     # page index -> this copy's identity, for pages whose reference is from an earlier run.
     restart_identities: dict = field(default_factory=dict)
     last_notification: float = field(default_factory=time.monotonic)
+    # When on_notification last ran for this copy (the BLE library posts it to the event loop):
+    # earlier than last_notification, which is when consume() got round to processing one.
+    last_arrival: float = field(default_factory=time.monotonic)
     part_sid: str = ''
     part_index: int = 1
     part_frames: int = 0
@@ -341,6 +348,9 @@ class Worker:
             self.event('recovery_info', info)
         for error in errors:
             self.event('recovery_error', error)
+        pending = list(getattr(self.store, 'leftover_pending', []))
+        if pending:
+            self.leftovers = asyncio.create_task(self.resolve_leftovers(pending))
         listing = {'parts': [], 'nextCursor': None}
         if self.role != 'transcription':
             try:
@@ -352,6 +362,40 @@ class Worker:
         return {**base, 'initialized': True, 'recovered': recovered, 'recoveryErrors': errors, 'recoveryInfo': infos,
                 'recoveryOmitted': getattr(self.store, 'recovery_omitted', {'recovered': 0, 'errors': 0, 'info': 0}),
                 'finalizedParts': listing['parts'], 'partsCursor': listing['nextCursor']}
+
+    async def resolve_leftovers(self, sids):
+        """Settle the leftover journals start-up could not rebuild: clear one only when every
+        recording in it is proven saved in another verified copy, else report it once.
+
+        The proof reads whole copies, so it runs after start-up, off the event loop, and
+        stands still while a pendant copy is running.
+        """
+        def wait():
+            while self.capture is not None:
+                time.sleep(1)
+        await asyncio.sleep(LEFTOVER_DELAY_SECONDS)
+        for sid in sids:
+            while self.capture is not None:
+                await asyncio.sleep(1)
+            try:
+                proven = await asyncio.to_thread(self.store.leftover_proven_redundant, sid, None, wait)
+                cleared = False
+                if proven:
+                    # The catalog belongs to the event loop: remove the file here, between
+                    # commands and with no copy running, never from the proof's thread.
+                    while self.capture is not None:
+                        await asyncio.sleep(1)
+                    async with self.lock:
+                        if self.capture is not None:
+                            continue  # a copy began this instant: leave it for the next start
+                        cleared = self.store.clear_leftover(sid)
+            except Exception:
+                continue  # a passing failure decides nothing: the next start checks again
+            if cleared:
+                self.event('recovery_info', {'sessionId': sid, 'classification': 'redundant_journal',
+                                             'info': 'A leftover file from an interrupted copy was cleared; every recording in it is saved in another verified copy'})
+            elif self.store.path(sid, '.journal').exists():
+                self.event('recovery_error', {'sessionId': sid, 'error': UNRECOVERABLE_JOURNAL, 'category': 'unrecoverable_journal'})
 
     async def scan(self):
         if self.capture:
@@ -1044,6 +1088,8 @@ class Worker:
         if client is not None and (self.client is not client or self.connection_epoch != connection_epoch):
             return
         cap = self.capture
+        if cap is not None:
+            cap.last_arrival = time.monotonic()  # seen, though not yet queued or processed
         if len(data) > 4096:
             if cap is not None:
                 self.loop.call_soon_threadsafe(self.mark_gap, cap, 1)
@@ -1436,14 +1482,36 @@ class Worker:
         self.record_failure_reason(cap)
 
     async def capture_timer(self, cap):
+        # A stored copy ends as 'idle' only after STORED_IDLE_SECONDS of the PENDANT's silence.
+        # The clock used to be the last notification PROCESSED: sealing a 5-minute part (several
+        # seconds on a busy PC) stalled this loop, the timer woke first, saw "5 s without a
+        # notification" and stopped a copy the pendant was still sending (2026-12-08: every
+        # copy of an 8,000-page backlog ended 0-4 s into a new part, e.g. 499 of 2,882 pages).
+        # Notifications reach this loop as posted callbacks, so while the loop is stalled none is
+        # seen at all. The quiet clock therefore restarts whenever this loop was itself stalled (a
+        # late tick, or a slow tick body) or notifications still wait in the queue, and silence
+        # must hold on two ticks in a row: by the second, every callback that was already waiting
+        # in the loop has run and stamped last_arrival.
+        quiet_from = previous = time.monotonic()
+        quiet_ticks = 0
         while self.capture is cap:
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(CAPTURE_TICK_SECONDS)
+            woke = time.monotonic()
+            if woke - previous > LATE_TICK_SECONDS or not self.queue.empty():
+                quiet_from = woke
+            previous = woke
             cap.parser.expire()
             delta = cap.parser.gaps - cap.reassembly_seen
             cap.reassembly_seen = cap.parser.gaps
             self.mark_gap(cap, delta)
             self.publish_capture(cap)
-            if cap.mode == 'stored' and time.monotonic() - cap.last_notification >= 5:
+            now = time.monotonic()
+            if now - woke > LATE_TICK_SECONDS:
+                quiet_from = now  # this tick's own work stalled the loop
+            quiet_from = max(quiet_from, cap.last_notification, cap.last_arrival)
+            quiet = cap.mode == 'stored' and self.queue.empty() and now - quiet_from >= STORED_IDLE_SECONDS
+            quiet_ticks = quiet_ticks + 1 if quiet else 0
+            if quiet_ticks >= 2:
                 await self.automatic_stop(cap, 'idle')
                 return
             if cap.mode == 'live' and time.monotonic() - cap.started >= MAX_CAPTURE_SECONDS:

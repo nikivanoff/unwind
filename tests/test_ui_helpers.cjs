@@ -162,7 +162,7 @@ test('a toast ignores the pointer until it has been on screen briefly', () => {
 });
 
 test('notices can be dismissed for the session but come back when they recur', () => {
-  const notices = ['2 stored copies hold no playable audio; their encrypted evidence is kept', 'Audio recovery failed; encrypted custody evidence retained', { odd: true }];
+  const notices = ['2 stored copies hold no playable audio; their encrypted evidence is kept', 'An interrupted recording left a file that could not be turned into audio', { odd: true }];
   let dismissed = new Set([notices[0]]);
   assert.deepEqual(fmt.visibleNotices(notices, dismissed), [notices[1], 'There is a new desktop notification.']);
   assert.equal(fmt.pruneDismissed(dismissed, notices), dismissed); // still reported: unchanged identity, no re-render loop
@@ -432,7 +432,7 @@ test('Copy for support reports the lines really copied and tells read failures f
   assert.match(copied, new RegExp(`newest ${built.count} lines`));
   const busy = await health.copySupportExcerpt(async () => { throw new Error('The local runtime is not ready.'); }, async () => {});
   assert.match(busy, /could not be read just now\. Try again/); assert.doesNotMatch(busy, /clipboard/);
-  assert.match(await health.copySupportExcerpt(async () => ({ logs: { lines: long } }), async () => { throw new Error('denied'); }), /clipboard is not available/);
+  assert.match(await health.copySupportExcerpt(async () => ({ logs: { lines: long } }), async () => { throw new Error('denied'); }), /could not be copied/);
   assert.match(await health.copySupportExcerpt(async () => ({ logs: { lines: [] } }), async () => {}), /no firmware log lines to copy/);
 });
 

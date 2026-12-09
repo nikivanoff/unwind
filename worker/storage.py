@@ -140,6 +140,11 @@ class Journal:
             self.file.close()
 
 
+# Shown to the person (electron/main.cjs rewords the count): plain words, and what happens next.
+UNRECOVERABLE_JOURNAL = ('An interrupted recording left a file that could not be turned into audio. '
+                         'The file is kept, and anything still on the pendant is copied again at the next sync')
+
+
 class AudioStore:
     def __init__(self, root, key):
         root = Path(root)
@@ -396,6 +401,7 @@ class AudioStore:
     def recover(self, decoder_factory):
         recovered, errors = [], []
         self.recovery_info = []
+        self.leftover_pending = []
         self.recovery_omitted = {'recovered': 0, 'errors': 0, 'info': 0}
         keyring = None
         def report(bucket, record, kind):
@@ -549,9 +555,108 @@ class AudioStore:
                         preserved = self.inspect_audio(path.stem)
                     except Exception:
                         pass
-                warning = 'Audio recovery failed; encrypted custody evidence retained'
+                # A leftover journal that cannot be rebuilt (2026-12-07: a copy killed 60 frames
+                # into its last page failed the exact-match check at every start) may hold
+                # nothing another verified copy lacks. Proving that reads every such copy
+                # (minutes on a big library), so start-up only notes the candidate; the
+                # worker settles it afterwards with resolve_leftover and reports then.
+                if preserved is None:
+                    try:
+                        if self.leftover_may_be_redundant(path, keyring):
+                            self.leftover_pending.append(path.stem)
+                            continue
+                    except Exception:
+                        pass  # not a candidate: keep it and report below
+                warning = UNRECOVERABLE_JOURNAL
                 if preserved is not None:
                     report(recovered, {**preserved, 'warning': 'Playable audio preserved; source custody/integrity verification failed'}, 'recovered')
                     warning = 'Playable audio preserved; source custody/integrity verification failed'
-                report(errors, {'sessionId': path.stem, 'error': warning}, 'errors')
+                report(errors, {'sessionId': path.stem, 'error': warning,
+                                **({'category': 'unrecoverable_journal'} if warning == UNRECOVERABLE_JOURNAL else {})}, 'errors')
         return recovered, errors
+
+    def leftover_alone(self, sid):
+        """A journal with no saved audio, sealed source or tombstone beside it."""
+        return self.path(sid, '.journal').exists() and not any(
+            self.path(sid, suffix).exists() for suffix in ('.enc', '.enc.tmp', '.source', '.deleted'))
+
+    def leftover_pages(self, sid):
+        """(generation record, every complete page as (identity, rawHash)) or None when this
+        journal is not a pendant copy that could be redundant.
+
+        The pages are rebuilt from the journaled notifications, not read from its sync_page
+        records: a page is journaled before its sync_page record is written, so a copy that
+        died in between holds pages no record names.
+        """
+        from sync import source_raw_pages
+        records, _torn = self.records(sid)
+        generation = next((r for r in records if r.get('kind') == 'sync_generation'), None)
+        if generation is None:
+            return None
+        held = set(source_raw_pages(records, generation['deviceHash'], tolerate_gaps=True))
+        named = {(r.get('identity'), r.get('rawHash')) for r in records if r.get('kind') == 'sync_page'}
+        if not held or not named <= held:
+            return None
+        return generation, held
+
+    def leftover_may_be_redundant(self, path, keyring=None):
+        """Cheap start-up test: the journal stands alone and every page in it is listed, with
+        the same bytes, by another copy. Nothing is verified and nothing is removed here."""
+        from sync import EncryptedIndex
+        sid = session_id(path.stem)
+        if not self.leftover_alone(sid):
+            return False
+        found = self.leftover_pages(sid)
+        if found is None:
+            return False
+        index = EncryptedIndex(self, keyring)
+        return all(any(x['rawHash'] == raw_hash and x['source'] != sid for x in index.candidates(identity))
+                   for identity, raw_hash in found[1])
+
+    def journal_is_redundant(self, sid, keyring=None, wait=None):
+        """True only when EVERY complete page in this journal is held, byte for byte, by another
+        copy whose source and audio verify right now (EncryptedIndex.lookup): the same proof
+        that lets pendant pages be freed. Then the journal holds nothing unique.
+
+        A journal that is not a pendant copy (no generation), holds no page, or holds one page
+        that is not held elsewhere with the same bytes is never redundant. Slow: it reads
+        and decodes every copy involved. ``wait`` is called between pages (the worker blocks
+        in it while a pendant copy runs).
+        """
+        from sync import EncryptedIndex
+        if keyring is None:
+            from pendant_crypto import load_keyring
+            keyring = load_keyring(self)
+        found = self.leftover_pages(sid)
+        if found is None:
+            return False
+        generation, held = found
+        index = EncryptedIndex(self, keyring)
+        for identity, raw_hash in held:
+            if wait is not None:
+                wait()
+            entry = index.reference(identity, generation['deviceHash'], generation['generation'])
+            if entry is None or entry['rawHash'] != raw_hash or entry['source'] == sid:
+                return False
+        return True
+
+    def resolve_leftover(self, sid, keyring=None, wait=None):
+        """Settle one start-up candidate: remove the journal when it stands alone and is
+        proven redundant. Only the journal file is ever removed. True when it was removed."""
+        return self.leftover_proven_redundant(sid, keyring, wait) and self.clear_leftover(sid)
+
+    def leftover_proven_redundant(self, sid, keyring=None, wait=None):
+        """The slow, read-only half: stands alone and every page is proven held elsewhere."""
+        sid = session_id(sid)
+        return self.leftover_alone(sid) and self.journal_is_redundant(sid, keyring, wait)
+
+    def clear_leftover(self, sid):
+        """The writing half, for the caller that owns the catalog (the worker's event loop):
+        remove the journal file, and nothing else, if it still stands alone."""
+        sid = session_id(sid)
+        if not self.leftover_alone(sid):
+            return False
+        self.path(sid, '.journal').unlink()
+        fsync_directory(self.directory)
+        self.forget_parts([sid])
+        return True

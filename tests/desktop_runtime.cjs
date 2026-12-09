@@ -55,7 +55,7 @@ async function launch(pythonPath,dataName){app=await electron.launch({args:['--n
  results.push('Main IPC blocks only the unavailable feature; encrypted import remains usable');
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByText('Partially available',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Copy safe diagnostics',exact:true}).click();
- const diagnostics=await app.evaluate(({clipboard})=>clipboard.readText());const report=JSON.parse(diagnostics);assert.equal(report.appVersion,'0.3.6');assert.equal(report.runtime.capabilities.transcription,false);
+ const diagnostics=await app.evaluate(({clipboard})=>clipboard.readText());const report=JSON.parse(diagnostics);assert.equal(report.appVersion,'0.3.15');assert.equal(report.runtime.capabilities.transcription,false);
  for(const privateText of ['PRIVATE_RECORDING_PATH','PRIVATE_KEY',temp,root,imported.sessionId,'key_b64','modelPath','audio/'])assert.ok(!diagnostics.includes(privateText),privateText);
  results.push('Safe clipboard diagnostics exclude raw errors, paths, session IDs and keys');
  const audioPath=path.join(temp,'partial/private/audio',imported.sessionId+'.enc');const audioBefore=fs.readFileSync(audioPath);const keyPath=path.join(temp,'partial/private/test-key');const keyBefore=fs.readFileSync(keyPath);
@@ -77,7 +77,7 @@ async function launch(pythonPath,dataName){app=await electron.launch({args:['--n
  assert.deepEqual(await request('scan'),[]);const hangImport=await request('importAudio');assert.ok(hangImport.sessionId);
  console.log('Core ready; BLE scan and encrypted import passed while transcription is blocked at NumPy. Waiting for real startup timeout...');
  s=await waitState(s=>!s.runtime.transcriptionStarting&&s.runtime.transcriptionError.includes('timed out at numpy'),75000);
- assert.equal(s.runtime.ready,true);assert.equal(s.runtime.version,'0.3.6');assert.equal(s.runtime.capabilities.ble,true);assert.equal(s.runtime.capabilities.capture,true);assert.equal(s.runtime.capabilities.transcription,false);
+ assert.equal(s.runtime.ready,true);assert.equal(s.runtime.version,'0.3.15');assert.equal(s.runtime.capabilities.ble,true);assert.equal(s.runtime.capabilities.capture,true);assert.equal(s.runtime.capabilities.transcription,false);
  assert.ok(s.runtime.dependencies.some(d=>d.role==='transcription'&&d.name==='numpy'&&d.category==='startup-timeout'));
  assert.deepEqual(await request('scan'),[]);assert.ok(s.sessions.some(x=>x.id===hangImport.sessionId));
  await request('copyRuntimeDiagnostics');const hangDiag=JSON.parse(await app.evaluate(({clipboard})=>clipboard.readText()));assert.equal(hangDiag.runtime.ready,true);assert.equal(hangDiag.runtime.processIsolation,true);assert.equal(hangDiag.runtime.numericalBootstrapThreads,1);

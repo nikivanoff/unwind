@@ -200,6 +200,78 @@ function deriveTitle(lines) {
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), 20)).replace(/[.!?,;:]+$/, '') + '…';
 }
 
+// The pendant keeps recording room sound between conversations, so audio alone
+// can run on for hours (2026-12-08: 20-30 minute silences inside one
+// conversation). A timed group is cut wherever nobody spoke for longer than the
+// gap setting: the talk before, the quiet stretch, and the talk after become
+// separate groups (the quiet one has no speech, so Captures hides it).
+const QUIET_PAD_MS = 2000;
+// A part's spoken segments as [start, end] offsets, sorted, computed once per build.
+function spokenSegments(s, cache) {
+  let out = cache.get(s.id);
+  if (out) return out;
+  out = [];
+  for (const segment of Array.isArray(s.segments) ? s.segments : []) {
+    if (!Number.isFinite(segment?.start)) continue;
+    const text = typeof segment.text === 'string' ? segment.text.trim() : '';
+    if (!text || SOUND_TAG.test(text) || STOCK.has(normalizeLine(text))) continue;
+    out.push([segment.start, Number.isFinite(segment.end) && segment.end > segment.start ? segment.end : segment.start]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  cache.set(s.id, out);
+  return out;
+}
+function speechTimes(group, byId, cache) {
+  const marks = [];
+  for (const span of group.spans) {
+    const segments = spokenSegments(byId.get(span.sessionId), cache);
+    const stop = span.offset + span.duration;
+    // first segment starting at or after the span (binary search), then walk while inside it
+    let lo = 0, hi = segments.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (segments[mid][0] < span.offset) lo = mid + 1; else hi = mid; }
+    for (let i = lo; i < segments.length && segments[i][0] < stop; i++) {
+      const [a, b] = segments[i];
+      const start = span.start + Math.round((a - span.offset) * 1000);
+      const end = span.start + Math.round((Math.min(b, stop) - span.offset) * 1000);
+      marks.push([start, Math.max(start, end)]);
+    }
+  }
+  return marks.sort((a, b) => a[0] - b[0]);
+}
+function cutSpans(spans, from, to) {
+  const out = [];
+  for (const span of spans) {
+    const start = Math.max(span.start, from), end = Math.min(span.end, to);
+    if (end <= start) continue;
+    const offset = span.offset + (start - span.start) / 1000;
+    out.push({ ...span, offset, duration: Math.min((end - start) / 1000, span.offset + span.duration - offset), start, end });
+  }
+  return out;
+}
+function splitOnQuiet(group, byId, gapMs, cache) {
+  if (group.approximate) return [group];
+  // A part not transcribed yet would look quiet: wait until every part has its transcript.
+  const members = [...new Set(group.spans.map(span => span.sessionId))].map(sid => byId.get(sid));
+  if (!members.every(s => s.userEdited || (Array.isArray(s.segments) && s.segments.length > 0) || s.autoTranscription?.state === 'done')) return [group];
+  const marks = speechTimes(group, byId, cache);
+  const cuts = [];
+  let lastEnd = null;
+  for (const [start, end] of marks) {
+    if (lastEnd !== null && start - lastEnd > gapMs) cuts.push([lastEnd + QUIET_PAD_MS, start - QUIET_PAD_MS]);
+    lastEnd = lastEnd === null ? end : Math.max(lastEnd, end);
+  }
+  if (!cuts.length) return [group];
+  const bounds = [group.start];
+  for (const [a, b] of cuts) bounds.push(a, b);
+  bounds.push(group.end);
+  const pieces = [];
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    const spans = cutSpans(group.spans, bounds[i], bounds[i + 1]);
+    if (spans.length) pieces.push({ spans, start: spans[0].start, end: spans.reduce((m, s) => Math.max(m, s.end), 0), approximate: false, quiet: i % 2 === 1 });
+  }
+  return pieces;
+}
+
 // Groups the library's audio into conversations. Timed spans merge while the
 // silence between them is at most the gap setting; untimed audio (imports,
 // live captures, parts copied before timelines existed) stays on its own.
@@ -231,7 +303,8 @@ function buildConversations(sessions, settings, stats) {
     current.spans.push(span);
     current.end = Math.max(current.end, span.end);
   }
-  return groups.map(group => {
+  const spoken = new Map();
+  return groups.flatMap(group => splitOnQuiet(group, byId, gapMs, spoken)).map(group => {
     const lines = group.spans.flatMap(span => linesOf(byId.get(span.sessionId), span)).sort((a, b) => a.at - b.at);
     const sessionIds = [...new Set(group.spans.map(span => span.sessionId))];
     const members = sessionIds.map(sid => byId.get(sid));
@@ -256,7 +329,9 @@ function buildConversations(sessions, settings, stats) {
     if (duration < BRIEF_SECONDS && !lines.length && transcribed) conversation.brief = true;
     // No speech at all (any length): background noise the speech model either
     // left empty or "heard" as its usual stock phrases. Captures hides these.
-    if (transcribed && !members.some(s => s.userEdited) && noSpeech(lines)) conversation.noSpeech = true;
+    // A quiet stretch split out of a part stays no-speech even when a line elsewhere in that part was edited.
+    if (group.quiet) conversation.quiet = true;
+    if (transcribed && (group.quiet || !members.some(s => s.userEdited)) && noSpeech(lines)) conversation.noSpeech = true;
     return conversation;
   }).sort((a, b) => b.start - a.start);
 }

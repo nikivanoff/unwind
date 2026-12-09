@@ -1,3 +1,4 @@
+import { copyText } from './clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Check, Plus, Tag, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, Copy, Download, FileText, Info, LoaderCircle, MessageSquareText, Music, Pause, Pencil, Play, RotateCcw, Search as SearchIcon, Square, X } from 'lucide-react';
@@ -334,8 +335,8 @@ export function Lifelog({ conversations: allConversations, bridge, audioReady, h
   }
   function stop() { token.current++; switching.current = false; current.current = null; audioRef.current?.pause(); setPlaying(null); setPaused(true); setLoading(false); }
   async function copy(c: Conversation) {
-    try { await navigator.clipboard.writeText(markdown(c)); setCopied(c.id); setTimeout(() => setCopied(current => (current === c.id ? '' : current)), 2000); }
-    catch { setPlayError('Copying to the clipboard is not available here.'); }
+    try { await copyText(markdown(c)); setCopied(c.id); setTimeout(() => setCopied(current => (current === c.id ? '' : current)), 2000); }
+    catch (e) { setPlayError(e instanceof Error && /too long/.test(e.message) ? 'This transcript is too long for the clipboard. Use Download instead.' : 'The transcript could not be copied. Use Download instead.'); }
   }
   // Download: the stitched audio of every part, or the transcript for an LLM (Markdown) or as text.
   async function exportCapture(c: Conversation, format: ExportFormat) {

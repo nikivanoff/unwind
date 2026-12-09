@@ -58,7 +58,7 @@ async function request(method,args={}){return page.evaluate(({method,args})=>win
  await page.getByRole('button',{name:'Copy safe connection diagnostics',exact:true}).click();
  await page.getByText('Safe connection diagnostics copied. No recordings, paths, device identifiers or keys included.',{exact:true}).waitFor();
  const text=await app.evaluate(({clipboard})=>clipboard.readText());const report=JSON.parse(text);
- assert.equal(report.appVersion,'0.3.6');assert.equal(report.bluetooth.lastConnection.phase,'pairing');assert.equal(report.bluetooth.lastConnection.pairingStatus,'REMOTE_DEVICE_HAS_ASSOCIATION');assert.equal(report.bluetooth.lastConnection.winerror,-2147024891);
+ assert.equal(report.appVersion,'0.3.15');assert.equal(report.bluetooth.lastConnection.phase,'pairing');assert.equal(report.bluetooth.lastConnection.pairingStatus,'REMOTE_DEVICE_HAS_ASSOCIATION');assert.equal(report.bluetooth.lastConnection.winerror,-2147024891);
  assert.deepEqual(report.bluetooth.lastScan,{receivedDevices:2,recognizedCandidates:1,durationSeconds:6});
  for(const privateText of ['PRIVATE_KEY','PRIVATE_CANDIDATE_ADDRESS','PRIVATE_OTHER_ADDRESS','PRIVATE_HEADPHONES','/private/',temp,root,'recording.wav','key_b64'])assert.ok(!text.includes(privateText),privateText);
  results.push('Device clipboard report retains native status/code and counts but no identifiers, raw errors, files or keys');

@@ -1,3 +1,4 @@
+import { copyText } from './clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronLeft, ChevronRight, CircleAlert, Copy, LoaderCircle, Mic, Power, RefreshCw, ScrollText, Search, Thermometer, X } from 'lucide-react';
 import { LEVEL_BADGES, LEVEL_FILTERS, backfillRevision, backfillText, batteryChart, batteryChartGap, chargeLevel, chargingText, copySupportExcerpt, dayTitle, durationText, hourLabel, latestBattery, parseLogLevel, ranForText, readingTime, recordingTimeline, restartBadge, restartList, segmentStyle, splitLogLine, temperatureText, temperatureWarning, timelineDays, voltageText } from './health';
@@ -170,7 +171,7 @@ function LogCard({ bridge, revision }: { bridge?: Bridge; revision: string }) {
   }
   async function copy() {
     if (!bridge) return;
-    setCopied(await copySupportExcerpt((method, args) => bridge.request(method, args), text => navigator.clipboard.writeText(text)));
+    setCopied(await copySupportExcerpt((method, args) => bridge.request(method, args), text => copyText(text)));
     setTimeout(() => setCopied(''), 4000);
   }
   const canMore = cursor !== null && lines.length < MAX_SHOWN_LOGS;

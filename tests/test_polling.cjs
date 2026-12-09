@@ -91,3 +91,34 @@ test('the sync baseline is 15 minutes: the old 2-minute default moves once, an i
  const chosen={autoSyncMinutes:30};upgradeSyncDefault(chosen);assert.equal(chosen.autoSyncMinutes,30,'a non-default choice is never changed');
  const fresh={};upgradeSyncDefault(fresh);assert.equal(fresh.autoSyncMinutes,15);
 });
+
+test('a check that comes due while the app is briefly busy is retried in 30 s, not a whole interval later',async()=>{
+ const {MINUTE:M,BUSY_RETRY_MS}=require('../electron/polling.cjs');
+ let ctx=context({settings:{...context().settings,autoSyncMinutes:15},busy:true}),delays=[],checks=0;
+ const poll=new Polling({context:()=>ctx,check:async()=>{checks++;return {checked:true,kind:'unchanged'};},now:()=>0,setTimer:(fn,delay)=>{delays.push(delay);return {fn,unref(){}};},clearTimer(){}});
+ assert.equal(await poll.tick(),false);assert.equal(delays.at(-1),BUSY_RETRY_MS,'busy: soon');assert.equal(checks,0);
+ for(const transient of [{capture:true},{inference:true},{playback:true},{setup:true},{ready:false}]){ctx=context({settings:ctx.settings,...transient});await poll.tick();assert.equal(delays.at(-1),BUSY_RETRY_MS,JSON.stringify(transient));}
+ ctx=context({settings:ctx.settings,disconnectedByUser:true});await poll.tick();assert.equal(delays.at(-1),15*M,'a manual disconnect keeps the interval');
+ ctx=context({settings:{...ctx.settings,autoSyncMinutes:2},busy:true});await poll.tick();assert.equal(delays.at(-1),BUSY_RETRY_MS,'never later than the interval itself');
+ ctx=context({settings:ctx.settings});assert.equal(await poll.tick(),true);assert.equal(checks,1);
+});
+
+test('while pendant space is being freed the next check comes in a minute, then the interval resumes',async()=>{
+ const {MINUTE:M,FREEING_RETRY_MS}=require('../electron/polling.cjs');
+ const ctx=context({settings:{...context().settings,autoSyncMinutes:15}}),delays=[];let kind='freeing';
+ const poll=new Polling({context:()=>ctx,check:async()=>({checked:true,kind}),now:()=>0,setTimer:(fn,delay)=>{delays.push(delay);return {fn,unref(){}};},clearTimer(){}});
+ await poll.tick();assert.equal(delays.at(-1),FREEING_RETRY_MS);
+ kind='unchanged';await poll.tick();assert.equal(delays.at(-1),15*M);
+});
+
+test('after pendant space is freed the next check comes in a minute, also when asked during a running check',async()=>{
+ const {MINUTE:M,FREEING_RETRY_MS}=require('../electron/polling.cjs');
+ let ctx=context({settings:{...context().settings,autoSyncMinutes:15}}),delays=[],release;
+ const poll=new Polling({context:()=>ctx,check:()=>new Promise(r=>{release=r;}),now:()=>0,setTimer:(fn,delay)=>{delays.push(delay);return {fn,unref(){}};},clearTimer(){}});
+ poll.soon();assert.equal(delays.at(-1),FREEING_RETRY_MS,'idle: scheduled at once');
+ const tick=poll.tick();await Promise.resolve();assert.equal(poll.running,true);
+ const before=delays.length;poll.soon();assert.equal(delays.length,before,'a running check is not rescheduled under it');
+ release({checked:true,kind:'started'});await tick;assert.equal(delays.at(-1),FREEING_RETRY_MS,'applied when the check finishes');
+ release=null;const next=poll.tick();await Promise.resolve();release({checked:true,kind:'unchanged'});await next;assert.equal(delays.at(-1),15*M,'then the interval resumes');
+ ctx=context({settings:{...ctx.settings,autoSyncMinutes:2}});poll.soon(10*M);assert.equal(delays.at(-1),2*M,'never later than the interval');
+});
