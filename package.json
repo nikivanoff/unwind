@@ -1,6 +1,6 @@
 {
   "name": "unwind",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "private": true,
   "description": "UnWind: a private, local-only Windows app for the Limitless pendant. Copy, transcribe, search and ask about your own recordings.",
   "author": "UnWind contributors",

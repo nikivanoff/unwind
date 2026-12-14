@@ -64,7 +64,8 @@ test('sign-in uses PKCE and the loopback redirect, and refuses an unconfigured p
   assert.ok(verifier.length >= 43); assert.notEqual(verifier, challenge);
   const url = new URL(sync.authorizeUrl('google', { clientId: 'cid', redirectUri: 'http://127.0.0.1:5/callback', challenge, state: 's' }));
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256'); assert.equal(url.searchParams.get('access_type'), 'offline');
-  assert.match(url.searchParams.get('scope'), /calendar\.events/);
+  // Exactly the scopes submitted to Google for verification: a wider one fails its review.
+  assert.equal(url.searchParams.get('scope'), 'openid email https://www.googleapis.com/auth/calendar.events.owned');
   await assert.rejects(sync.connect('google', {}, { openExternal: () => {} }), /not set up/);
 });
 

@@ -29,7 +29,7 @@ from health import inspect as inspect_health
 import pendant_crypto
 from bluetooth_diagnostics import classify as classify_bluetooth, message as bluetooth_message
 
-VERSION = '0.3.15'
+VERSION = '0.3.16'
 ARM_ROUNDS = 3  # SetServerPublicKey writes per connection when the GATT write fails.
 LIVE_ENCRYPTED_WARNING = 'The pendant sent encrypted audio that no key on this PC can unlock'
 MAX_LINE = 65536

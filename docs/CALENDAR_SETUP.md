@@ -27,10 +27,10 @@ The released app ships with its own registrations (client ids in `config/calenda
 |---|---|
 | API | Google Calendar API enabled on the project |
 | Consent screen | External |
-| Scopes | `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/calendar.events` (sensitive) |
+| Scopes | `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/calendar.events.owned` (events on calendars the user owns; sync only uses the primary calendar) |
 | Client | type **Desktop app** |
 
-Known limits while a Google app is in Testing: only listed test users can connect, and Google expires their refresh tokens after 7 days (reconnect weekly). Leaving Testing needs Google's verification of the `calendar.events` scope.
+Known limits while a Google app is in Testing: only listed test users can connect, and Google expires their refresh tokens after 7 days (reconnect weekly). Leaving Testing needs Google's verification of the `calendar.events.owned` scope.
 
 ## Microsoft 365 / Outlook
 

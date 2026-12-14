@@ -23,7 +23,9 @@ const PROVIDERS = {
     label: 'Google Calendar',
     authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
-    scopes: ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events'],
+    // Events on calendars the person owns: the narrowest scope that can list, create, change
+    // and delete events, and enough because sync only uses the primary calendar.
+    scopes: ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events.owned'],
     extraAuth: { access_type: 'offline', prompt: 'consent' },
     // Google desktop clients take any loopback port and path.
     redirect: port => `http://127.0.0.1:${port}/callback`, callbackPath: '/callback',

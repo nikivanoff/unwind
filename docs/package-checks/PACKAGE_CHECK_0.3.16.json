@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "appVersion": "0.3.16",
+  "sha256": "66b33c3933586af6705a9402ba68d1ef444cf6a7bdba82a747ca6b70815a2917",
+  "bytes": 261465512,
+  "checks": {
+    "nsisArchive": true,
+    "embeddedArchive": true,
+    "amd64ElectronAndPython": true,
+    "exactAppFiles": 32,
+    "exactWorkerSources": 17,
+    "exactRuntimeFiles": 2854,
+    "exactModelFiles": 6,
+    "exactLlmEngineFiles": 23,
+    "amd64LlmEngine": true,
+    "signedFiles": {
+      "runtime/llama/llama-server.exe": "CN=Nik Ivanoff",
+      "UnWind.exe": "CN=Nik Ivanoff",
+      "UnWind-0.3.16-x64-Portable.exe": "CN=Nik Ivanoff"
+    },
+    "calendarProviders": [
+      "google",
+      "microsoft"
+    ]
+  },
+  "limitation": "Structural verification only. Windows launch, DPAPI and physical BLE/audio are not tested. The system Microsoft C++ x64 runtime prerequisite remains.",
+  "file": "UnWind-0.3.16-x64-Portable.exe"
+}
