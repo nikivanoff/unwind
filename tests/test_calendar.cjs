@@ -90,7 +90,7 @@ function fakeProvider(provider, { remote = [], fail = {} } = {}) {
   const fetchImpl = async (url, opts) => {
     const u = new URL(url), id = decodeURIComponent(u.pathname.split('/events/')[1] || '');
     const body = opts.body ? JSON.parse(opts.body) : null;
-    calls.push({ method: opts.method, id, body });
+    calls.push({ method: opts.method, id, body, search: u.search });
     if (fail[opts.method + ' ' + id]) return res(fail[opts.method + ' ' + id], { error: { message: 'boom' } });
     if (opts.method === 'GET') return res(200, provider === 'google' ? { items: [...store.values()] } : { value: [...store.values()] });
     if (opts.method === 'POST') {
@@ -257,4 +257,88 @@ test('one meeting invited to three work accounts shows once, records once, and k
   const after = cal.snapshot(lib, { now: T }).events.find(e => e.id === 'b' || e.alsoIn.some(x => x.id === 'b'));
   assert.equal(after.recordingStarted, true, 'a copy taking the lead does not record again');
   assert.equal(cal.dueToStart(lib, T), null);
+});
+
+// ----- invitations (owner 2026-12-14: "we don't have a way to send out an invite") -----
+const me = { email: 'me@example.com', self: true, organizer: true, responseStatus: 'accepted' };
+const ann = { email: 'Ann@Example.com', displayName: 'Ann', responseStatus: 'tentative' };
+
+test('guests are kept with email, reply and who you are; organizer is known', () => {
+  const g = sync.fromGoogle(gItem('g1', { attendees: [me, ann], organizer: { email: 'me@example.com', self: true } }), 'a');
+  assert.deepEqual(g.guests.map(x => [x.email, x.response, x.self]), [['me@example.com', 'accepted', true], ['ann@example.com', 'tentative', false]]);
+  assert.equal(g.organizer, true);
+  assert.equal(sync.fromGoogle(gItem('g2', { organizer: { email: 'boss@example.com' } }), 'a').organizer, false, 'an invitation from someone else');
+  const m = sync.fromMicrosoft(mItem('m1', { isOrganizer: false, attendees: [{ emailAddress: { address: 'bo@example.com', name: 'Bo' }, status: { response: 'tentativelyAccepted' } }] }), 'a');
+  assert.deepEqual([m.organizer, m.guests[0].email, m.guests[0].response], [false, 'bo@example.com', 'tentative']);
+});
+
+test('a new Google meeting with guests is sent with them and Google is asked to email them', async () => {
+  const lib = { calendar: { accounts: [account('google')] } }; const c = cal.ensure(lib);
+  cal.createEvent(lib, meeting({ guests: ['ann@example.com', ' Bo@Example.com ', 'ann@example.com'] }), { now: T - 1e6, accountId: 'a' });
+  const fake = fakeProvider('google');
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: fake.fetchImpl });
+  const post = fake.calls.find(x => x.method === 'POST');
+  assert.deepEqual(post.body.attendees.map(x => x.email), ['ann@example.com', 'bo@example.com'], 'checked, lower-cased, no duplicates');
+  assert.equal(post.search, '?sendUpdates=all');
+  // a meeting with no guests emails no one
+  cal.createEvent(lib, meeting({ title: 'Solo' }), { now: T - 1e6, accountId: 'a' });
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: fake.fetchImpl });
+  const solo = fake.calls.filter(x => x.method === 'POST').at(-1);
+  assert.equal(solo.search, ''); assert.equal('attendees' in solo.body, false);
+});
+
+test('Outlook gets guests as attendees, without yourself, and sends the invitations itself', async () => {
+  const lib = { calendar: { accounts: [account('microsoft')] } }; const c = cal.ensure(lib);
+  cal.createEvent(lib, meeting({ guests: ['ann@example.com'] }), { now: T - 1e6, accountId: 'a' });
+  const fake = fakeProvider('microsoft');
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: fake.fetchImpl });
+  const post = fake.calls.find(x => x.method === 'POST');
+  assert.deepEqual(post.body.attendees, [{ emailAddress: { address: 'ann@example.com' }, type: 'required' }]);
+  assert.equal(post.search, '');
+});
+
+test('adding a guest sends the whole list, keeping you and every reply; other edits leave guests alone', async () => {
+  const { lib, c, fake } = await pulled('google', [gItem('g1', { attendees: [me, ann], organizer: { email: 'me@example.com', self: true } })]);
+  cal.updateEvent(lib, c.events[0].id, { title: 'Renamed' });
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: fake.fetchImpl });
+  let patch = fake.calls.find(x => x.method === 'PATCH');
+  assert.equal('attendees' in patch.body, false, 'a title change does not resend guests');
+  assert.equal(patch.search, '?sendUpdates=all', 'guests hear about the change');
+  fake.calls.length = 0;
+  cal.updateEvent(lib, c.events[0].id, { guests: ['ann@example.com', 'cy@example.com'] });
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: fake.fetchImpl });
+  patch = fake.calls.find(x => x.method === 'PATCH');
+  assert.deepEqual(patch.body.attendees, [{ email: 'me@example.com', responseStatus: 'accepted' }, { email: 'ann@example.com', displayName: 'Ann', responseStatus: 'tentative' }, { email: 'cy@example.com' }]);
+  assert.equal(c.events[0].pending, null);
+  // removing one sends the shorter list (the fake, like Google, marks your own entry on read)
+  fake.calls.length = 0;
+  const asGoogle = async (url, opts) => { const r = await fake.fetchImpl(url, opts); if (opts.method !== 'GET') return r; const body = await r.json(); for (const i of body.items) for (const x of i.attendees || []) if (x.email === 'me@example.com') x.self = true; return { ...r, json: async () => body }; };
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: asGoogle });
+  cal.updateEvent(lib, c.events[0].id, { guests: ['cy@example.com'] });
+  await sync.syncAccount(c, c.accounts[0], { clientId: 'c' }, { now: T, fetchImpl: asGoogle });
+  assert.deepEqual(fake.calls.find(x => x.method === 'PATCH').body.attendees.map(x => x.email), ['me@example.com', 'cy@example.com']);
+});
+
+test('an event synced before guests were kept never has its guest list sent, so an upgrade wipes no one', () => {
+  const old = { title: 'Old', start: T, end: T + 1, allDay: false, location: '', description: '', synced: { title: 'Old', start: T, end: T + 1, allDay: false, location: '', description: '' } };
+  assert.equal(sync.changedFields({ ...old, title: 'New' }).has('guests'), false);
+  assert.equal(sync.changedFields({ ...old, guests: [] }).has('guests'), false, 'guests read later but no baseline: not sent');
+  const lib = { calendar: { accounts: [account('google')], events: [{ id: 'e1', source: 'google', accountId: 'a', remoteId: 'r1', pending: null, deleted: false, attendees: ['Ann'], ...old }] } };
+  assert.throws(() => cal.updateEvent(lib, 'e1', { guests: ['x@example.com'] }), /Sync this calendar once/);
+});
+
+test('guests are refused where no invitation can be sent or you are not the organizer', async () => {
+  const lib = {};
+  assert.throws(() => cal.createEvent(lib, meeting({ guests: ['ann@example.com'] })), /Google or Outlook/);
+  assert.doesNotThrow(() => cal.createEvent(lib, meeting({ guests: [] })), 'an empty guest list on an UnWind meeting is fine');
+  const withAcct = { calendar: { accounts: [account('google')] } };
+  assert.throws(() => cal.createEvent(withAcct, meeting({ guests: ['not an address'] }), { accountId: 'a' }), /not an email address/);
+  const { lib: l2, c } = await pulled('google', [gItem('g9', { attendees: [{ ...me, organizer: false }], organizer: { email: 'boss@example.com' } })]);
+  assert.throws(() => cal.updateEvent(l2, c.events[0].id, { guests: ['x@example.com'] }), /Only the organizer/);
+  assert.equal(sync.invitesOthers(c.events[0]), false, 'deleting someone else\'s invitation emails no one');
+});
+
+test('your own entry on an Outlook meeting is found by your address', () => {
+  const m = sync.fromMicrosoft(mItem('m2', { attendees: [{ emailAddress: { address: 'Me@Example.com' }, status: { response: 'accepted' } }, { emailAddress: { address: 'bo@example.com' }, status: { response: 'none' } }] }), 'a', 'me@example.com');
+  assert.deepEqual(m.guests.map(g => [g.email, g.self]), [['me@example.com', true], ['bo@example.com', false]]);
 });

@@ -117,8 +117,17 @@ function fromGoogle(item, accountId) {
   const start = allDay ? Date.parse(item.start.date + 'T00:00:00') : ms(item.start?.dateTime), end = allDay ? Date.parse(item.end.date + 'T00:00:00') : ms(item.end?.dateTime);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   const joinUrl = item.hangoutLink || item.conferenceData?.entryPoints?.find(e => e.entryPointType === 'video')?.uri || (String(item.location || '') + ' ' + String(item.description || '')).match(JOIN)?.[0] || '';
-  return { source: 'google', accountId, remoteId: item.id, title: (item.summary || '(No title)').slice(0, 300), start, end, allDay, location: String(item.location || '').slice(0, 500), joinUrl: /^https:\/\//.test(joinUrl) ? joinUrl : '', description: String(item.description || '').slice(0, 4000), attendees: (item.attendees || []).map(a => a.displayName || a.email).filter(Boolean).slice(0, 200), updatedAt: ms(item.updated) || Date.now() };
+  return { source: 'google', accountId, remoteId: item.id, title: (item.summary || '(No title)').slice(0, 300), start, end, allDay, location: String(item.location || '').slice(0, 500), joinUrl: /^https:\/\//.test(joinUrl) ? joinUrl : '', description: String(item.description || '').slice(0, 4000), attendees: (item.attendees || []).map(a => a.displayName || a.email).filter(Boolean).slice(0, 200), guests: guestsOf(item.attendees, a => ({ email: a.email, name: a.displayName, response: a.responseStatus, self: a.self, organizer: a.organizer })), organizer: item.organizer ? item.organizer.self === true : true, updatedAt: ms(item.updated) || Date.now() };
 }
+// Guests with their email addresses (so a guest list can be sent back whole), reply and
+// whether the guest is you. `attendees` keeps the display names the views show.
+const REPLIES = { accepted: 'accepted', declined: 'declined', tentative: 'tentative', tentativelyaccepted: 'tentative', needsaction: 'none', none: 'none', notresponded: 'none', organizer: 'accepted' };
+function guestsOf(list, pick) {
+  return (Array.isArray(list) ? list : []).map(pick).filter(g => g && typeof g.email === 'string' && g.email.includes('@')).slice(0, 200)
+    .map(g => ({ email: g.email.trim().toLowerCase().slice(0, 254), name: String(g.name || '').slice(0, 200), response: REPLIES[String(g.response || '').toLowerCase()] || 'none', self: !!g.self, organizer: !!g.organizer }));
+}
+// The guest list as one comparable value: who is invited, not how they replied.
+const guestKey = guests => (Array.isArray(guests) ? guests.map(g => g.email).sort().join(',') : null);
 // The calendar date of an all-day event, from its local midnight (fromGoogle and
 // fromMicrosoft store all-day events at local midnight), so it never shifts a day.
 const pad2 = n => String(n).padStart(2, '0');
@@ -127,24 +136,34 @@ const localDay = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2
 // last sync (SYNCED), so a field the app holds only in part (an Outlook body it
 // knows by its 255-character preview, a long Google description) is never rewritten.
 const SYNCED = ['title', 'start', 'end', 'allDay', 'location', 'description'];
-const syncedFields = e => Object.fromEntries(SYNCED.map(f => [f, e[f] ?? (f === 'allDay' ? false : '')]));
+// Guests are synced too, compared by guestKey. An event last synced before guests were kept has no
+// `guests` in its snapshot: its guest list is unknown, so it is never sent (an upgrade wipes no one).
+const syncedFields = e => ({ ...Object.fromEntries(SYNCED.map(f => [f, e[f] ?? (f === 'allDay' ? false : '')])), ...(Array.isArray(e.guests) ? { guests: guestKey(e.guests) } : {}) });
 function changedFields(e) {
-  if (!e.synced) return new Set(SYNCED);
-  return new Set(SYNCED.filter(f => (e[f] ?? (f === 'allDay' ? false : '')) !== e.synced[f]));
+  const guestsKnown = Array.isArray(e.guests);
+  if (!e.synced) return new Set([...SYNCED, ...(guestsKnown && e.guests.length ? ['guests'] : [])]);
+  const out = new Set(SYNCED.filter(f => (e[f] ?? (f === 'allDay' ? false : '')) !== e.synced[f]));
+  if (guestsKnown && 'guests' in e.synced && guestKey(e.guests) !== e.synced.guests) out.add('guests');
+  return out;
 }
+// Whether a change should email the guests: an event you organize with anyone else on it.
+const invitesOthers = e => e.organizer !== false && Array.isArray(e.guests) && e.guests.some(g => !g.self);
 const TIME = ['start', 'end', 'allDay'];
-function toGoogle(e, fields = new Set(SYNCED)) {
+function toGoogle(e, fields = new Set([...SYNCED, 'guests'])) {
   const out = {};
   if (fields.has('title')) out.summary = e.title;
   if (fields.has('location')) out.location = e.location || '';
   if (fields.has('description')) out.description = e.description || '';
+  // The whole list, yourself and everyone's reply included (Google replaces the list it is sent).
+  if (fields.has('guests') && Array.isArray(e.guests)) out.attendees = e.guests.map(g => ({ email: g.email, ...(g.name ? { displayName: g.name } : {}), ...(g.response && g.response !== 'none' ? { responseStatus: g.response } : {}) }));
   if (TIME.some(f => fields.has(f))) {
     out.start = e.allDay ? { date: localDay(e.start) } : { dateTime: new Date(e.start).toISOString() };
     out.end = e.allDay ? { date: localDay(e.end) } : { dateTime: new Date(e.end).toISOString() };
   }
   return out;
 }
-function fromMicrosoft(item, accountId) {
+function fromMicrosoft(item, accountId, accountEmail = '') {
+  const me = String(accountEmail || '').toLowerCase(); // Outlook marks no attendee as you: match your address
   if (!item?.id || item.isCancelled) return null;
   const utc = v => (v ? Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(v) ? v : v + 'Z') : NaN);
   // All-day events are midnight to midnight on their own dates: keep the date, at local midnight.
@@ -152,14 +171,15 @@ function fromMicrosoft(item, accountId) {
   const start = item.isAllDay ? day(item.start?.dateTime) : utc(item.start?.dateTime), end = item.isAllDay ? day(item.end?.dateTime) : utc(item.end?.dateTime);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   const joinUrl = item.onlineMeeting?.joinUrl || item.onlineMeetingUrl || String(item.bodyPreview || '').match(JOIN)?.[0] || '';
-  return { source: 'microsoft', accountId, remoteId: item.id, title: (item.subject || '(No title)').slice(0, 300), start, end, allDay: !!item.isAllDay, location: String(item.location?.displayName || '').slice(0, 500), joinUrl: /^https:\/\//.test(joinUrl) ? joinUrl : '', description: String(item.bodyPreview || '').slice(0, 4000), attendees: (item.attendees || []).map(a => a.emailAddress?.name || a.emailAddress?.address).filter(Boolean).slice(0, 200), updatedAt: ms(item.lastModifiedDateTime) || Date.now() };
+  return { source: 'microsoft', accountId, remoteId: item.id, title: (item.subject || '(No title)').slice(0, 300), start, end, allDay: !!item.isAllDay, location: String(item.location?.displayName || '').slice(0, 500), joinUrl: /^https:\/\//.test(joinUrl) ? joinUrl : '', description: String(item.bodyPreview || '').slice(0, 4000), attendees: (item.attendees || []).map(a => a.emailAddress?.name || a.emailAddress?.address).filter(Boolean).slice(0, 200), guests: guestsOf(item.attendees, a => ({ email: a.emailAddress?.address, name: a.emailAddress?.name, response: a.status?.response, self: !!me && String(a.emailAddress?.address || '').toLowerCase() === me })), organizer: item.isOrganizer !== false, updatedAt: ms(item.lastModifiedDateTime) || Date.now() };
 }
-function toMicrosoft(e, fields = new Set(SYNCED)) {
+function toMicrosoft(e, fields = new Set([...SYNCED, 'guests'])) {
   const iso = t => (e.allDay ? localDay(t) + 'T00:00:00' : new Date(t).toISOString().replace(/\.\d{3}Z$/, ''));
   const out = {};
   if (fields.has('title')) out.subject = e.title;
   if (fields.has('location')) out.location = { displayName: e.location || '' };
   if (fields.has('description')) out.body = { contentType: 'text', content: e.description || '' };
+  if (fields.has('guests') && Array.isArray(e.guests)) out.attendees = e.guests.filter(g => !g.self).map(g => ({ emailAddress: { address: g.email, ...(g.name ? { name: g.name } : {}) }, type: 'required' }));
   if (TIME.some(f => fields.has(f))) Object.assign(out, { isAllDay: !!e.allDay, start: { dateTime: iso(e.start), timeZone: 'UTC' }, end: { dateTime: iso(e.end), timeZone: 'UTC' } });
   return out;
 }
@@ -183,7 +203,7 @@ async function listRemote(account, from, to, fetchImpl) {
     } while (page && items.length < 5000);
   } else {
     let url = `https://graph.microsoft.com/v1.0/me/calendarView?${new URLSearchParams({ startDateTime: new Date(from).toISOString(), endDateTime: new Date(to).toISOString(), $top: '250' })}`;
-    while (url && items.length < 5000) { const json = await api(account, 'GET', url, null, fetchImpl); items.push(...(json.value || []).map(i => fromMicrosoft(i, account.id)).filter(Boolean)); url = json['@odata.nextLink'] || ''; }
+    while (url && items.length < 5000) { const json = await api(account, 'GET', url, null, fetchImpl); items.push(...(json.value || []).map(i => fromMicrosoft(i, account.id, account.email)).filter(Boolean)); url = json['@odata.nextLink'] || ''; }
   }
   return items;
 }
@@ -195,17 +215,20 @@ const googleId = id => String(id).toLowerCase().replace(/[^0-9a-v]/g, '').padEnd
 // pull brings that copy in).
 async function pushChange(account, e, fetchImpl) {
   const base = eventsUrl(account.provider), google = account.provider === 'google';
+  // Google emails guests only when asked (Outlook always does for the organizer's changes).
+  const notify = google && invitesOthers(e) ? '?sendUpdates=all' : '';
   if (e.pending === 'create') {
-    const body = google ? { ...toGoogle(e), id: googleId(e.id) } : { ...toMicrosoft(e), transactionId: e.id };
-    try { const made = await api(account, 'POST', base, body, fetchImpl); return made?.id || (google ? body.id : null); }
+    const fields = changedFields(e); // a new event: everything, and its guests only if it has any
+    const body = google ? { ...toGoogle(e, fields), id: googleId(e.id) } : { ...toMicrosoft(e, fields), transactionId: e.id };
+    try { const made = await api(account, 'POST', base + notify, body, fetchImpl); return made?.id || (google ? body.id : null); }
     catch (err) { if (err.status === 409) return google ? body.id : null; throw err; }
   }
   if (e.pending === 'update' && e.remoteId) {
     const fields = changedFields(e);
-    if (fields.size) await api(account, 'PATCH', `${base}/${encodeURIComponent(e.remoteId)}`, google ? toGoogle(e, fields) : toMicrosoft(e, fields), fetchImpl);
+    if (fields.size) await api(account, 'PATCH', `${base}/${encodeURIComponent(e.remoteId)}${notify}`, google ? toGoogle(e, fields) : toMicrosoft(e, fields), fetchImpl);
     return e.remoteId;
   }
-  if (e.pending === 'delete' && e.remoteId) { await api(account, 'DELETE', `${base}/${encodeURIComponent(e.remoteId)}`, null, fetchImpl); return e.remoteId; }
+  if (e.pending === 'delete' && e.remoteId) { await api(account, 'DELETE', `${base}/${encodeURIComponent(e.remoteId)}${notify}`, null, fetchImpl); return e.remoteId; }
   return e.remoteId;
 }
 
@@ -274,4 +297,4 @@ function configPaths({ packaged, resourcesPath, userData }) {
   return [path.join(userData || '', 'calendar-oauth.json'), packaged ? path.join(resourcesPath || '', 'calendar-oauth.json') : path.join(__dirname, '..', 'config', 'calendar-oauth.json')];
 }
 
-module.exports = { PROVIDERS, loadConfig, configPaths, pkce, authorizeUrl, waitForCode, tokenRequest, emailFromIdToken, fromGoogle, toGoogle, fromMicrosoft, toMicrosoft, listRemote, pushChange, syncAccount, connect, WINDOW_BACK_MS, WINDOW_AHEAD_MS };
+module.exports = { guestKey, changedFields, invitesOthers, PROVIDERS, loadConfig, configPaths, pkce, authorizeUrl, waitForCode, tokenRequest, emailFromIdToken, fromGoogle, toGoogle, fromMicrosoft, toMicrosoft, listRemote, pushChange, syncAccount, connect, WINDOW_BACK_MS, WINDOW_AHEAD_MS };

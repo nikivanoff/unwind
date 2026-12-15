@@ -3,7 +3,8 @@
 //   library.calendar = {
 //     events: [{id, source: 'local'|'google'|'microsoft', accountId, remoteId,
 //               title, start, end (ms), allDay, location, joinUrl, description,
-//               attendees: [string], updatedAt, pending: 'create'|'update'|'delete'|null, deleted}],
+//               attendees: [string], guests: [{email, name, response, self, organizer}] (synced
+//               events; absent until a sync read them), organizer: boolean, updatedAt, pending: 'create'|'update'|'delete'|null, deleted}],
 //     accounts: [{id, provider, email, connectedAt, tokens, lastSync, error}],
 //     autoRecordAll: false,             // "Auto-record all meetings"
 //     autoRecord: {[eventId]: boolean}, // a meeting's own choice beats autoRecordAll
@@ -35,6 +36,26 @@ function validTimes(start, end, allDay) {
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) throw new Error('A meeting needs a start before its end.');
   if (!allDay && end - start > MAX_MEETING_MS) throw new Error('A meeting can be at most 12 hours long.');
 }
+// Guests: email addresses (a string or {email, name}), checked and de-duplicated. Your own entry and
+// the replies already known are kept from `before`, so a list sent back whole loses no one.
+const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+function cleanGuests(list, before = []) {
+  if (!Array.isArray(list)) throw new Error('Invalid guests.');
+  const known = new Map(before.map(g => [g.email, g]));
+  const out = before.filter(g => g.self), seen = new Set(out.map(g => g.email));
+  for (const item of list.slice(0, 100)) {
+    const raw = typeof item === 'string' ? item : item && typeof item === 'object' ? item.email : null;
+    if (typeof raw !== 'string') throw new Error('Invalid guests.');
+    const email = raw.trim().toLowerCase();
+    if (!email) continue;
+    if (email.length > 254 || !EMAIL.test(email)) throw new Error(`"${raw.trim().slice(0, 80)}" is not an email address.`);
+    if (seen.has(email)) continue;
+    seen.add(email);
+    const was = known.get(email);
+    out.push(was ? { ...was } : { email, name: typeof item === 'object' && typeof item.name === 'string' ? item.name.slice(0, 200) : '', response: 'none', self: false, organizer: false });
+  }
+  return out;
+}
 function cleanEvent(input) {
   if (!input || typeof input !== 'object') throw new Error('Invalid meeting.');
   const title = text(input.title, MAX_TITLE, 'title').trim();
@@ -57,15 +78,29 @@ function createEvent(library, input, { now = Date.now(), accountId = null } = {}
   if (c.events.length >= MAX_EVENTS) throw new Error('The calendar is full.');
   const account = accountId ? c.accounts.find(a => a.id === accountId) : null;
   if (accountId && !account) throw new Error('That calendar account is not connected.');
-  const event = { id: 'ev_' + crypto.randomBytes(8).toString('hex'), source: account ? account.provider : 'local', accountId: account ? account.id : null, remoteId: null, ...cleanEvent(input), updatedAt: now, pending: account ? 'create' : null, deleted: false };
+  const source = account ? account.provider : 'local';
+  const guests = input && input.guests !== undefined && (Array.isArray(input.guests) ? input.guests.length : true) ? guestsFor({ source, pending: 'create' }, input) : undefined;
+  const event = { id: 'ev_' + crypto.randomBytes(8).toString('hex'), source, accountId: account ? account.id : null, remoteId: null, ...cleanEvent(input), ...(account ? { guests: [], organizer: true } : {}), ...withGuests(null, guests), updatedAt: now, pending: account ? 'create' : null, deleted: false };
   c.events.push(event);
   return event;
 }
 
+// The guest list an edit asks for, or undefined to leave it as it is.
+function guestsFor(event, input) {
+  if (!input || input.guests === undefined) return undefined;
+  if (event.source === 'local') throw new Error('Invitations need a Google or Outlook calendar.');
+  if (event.organizer === false) throw new Error('Only the organizer can change who is invited.');
+  if (event.source && event.pending !== 'create' && !Array.isArray(event.guests)) throw new Error('Sync this calendar once before changing who is invited.');
+  return cleanGuests(input.guests, Array.isArray(event.guests) ? event.guests : []);
+}
+const withGuests = (event, guests) => (guests ? { guests, attendees: guests.map(g => g.name || g.email) } : {});
+
 function updateEvent(library, id, input, { now = Date.now() } = {}) {
   const c = ensure(library), event = c.events.find(e => e.id === id && !e.deleted);
   if (!event) throw new Error('That meeting no longer exists.');
-  Object.assign(event, cleanEvent({ ...event, ...input }), { updatedAt: now });
+  const guests = guestsFor(event, input);
+  const { guests: _g, ...rest } = input || {};
+  Object.assign(event, cleanEvent({ ...event, ...rest }), withGuests(event, guests), { updatedAt: now });
   if (event.source !== 'local' && event.pending !== 'create') event.pending = 'update';
   return event;
 }

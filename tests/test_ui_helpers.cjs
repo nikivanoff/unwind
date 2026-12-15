@@ -503,3 +503,51 @@ test('backfill progress refreshes the health charts but never resets the loaded 
   const app = require('node:fs').readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
   assert.doesNotMatch(app, /revision=\{`[^`]*backfillRevision/, 'App passes backfill progress separately, not inside revision');
 });
+
+test('date range: inclusive days, open sides, reversed pairs and labels', () => {
+  const { inRange, normalRange, boundedRange, rangeDays, rangeLabel, NO_RANGE } = load('src/DateRange.tsx');
+  // no range shows everything
+  assert.equal(normalRange(NO_RANGE), null);
+  assert.equal(inRange('2026-12-14', NO_RANGE), true);
+  // both ends included
+  const r = { from: '2026-12-01', to: '2026-12-14' };
+  assert.equal(inRange('2026-12-01', r), true);
+  assert.equal(inRange('2026-12-14', r), true);
+  assert.equal(inRange('2026-11-30', r), false);
+  assert.equal(inRange('2026-12-15', r), false);
+  // a reversed pair is swapped, not empty
+  assert.deepEqual(normalRange({ from: '2026-12-14', to: '2026-12-01' }), r);
+  assert.equal(inRange('2026-12-05', { from: '2026-12-14', to: '2026-12-01' }), true);
+  // one side open
+  assert.equal(inRange('2030-01-01', { from: '2026-12-01', to: '' }), true);
+  assert.equal(inRange('2026-11-30', { from: '2026-12-01', to: '' }), false);
+  assert.equal(inRange('2020-01-01', { from: '', to: '2026-12-01' }), true);
+  // an open side is closed 90 days out for lists that cannot run forever
+  assert.deepEqual(boundedRange({ from: '2026-12-01', to: '' }), { from: '2026-12-01', to: '2027-03-01' });
+  assert.deepEqual(boundedRange({ from: '', to: '2026-12-01' }), { from: '2026-09-02', to: '2026-12-01' });
+  // every day in order across a month and year end, capped
+  const days = rangeDays({ from: '2026-12-30', to: '2027-01-02' });
+  assert.deepEqual(days, ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+  assert.equal(rangeDays({ from: '2026-01-01', to: '2030-01-01' }, 10).length, 10);
+  assert.deepEqual(rangeDays({ from: '2026-12-01', to: '' }), []);
+  // labels say what is filtered
+  assert.equal(rangeLabel(NO_RANGE), '');
+  assert.match(rangeLabel({ from: '2026-12-01', to: '' }), /^From /);
+  assert.match(rangeLabel({ from: '', to: '2026-12-01' }), /^Until /);
+  assert.match(rangeLabel(r), /2026$/);
+});
+
+test('guest addresses typed in the meeting editor are split, trimmed, lower-cased and de-duplicated', () => {
+  const { parseGuests } = load('src/EventEditor.tsx');
+  assert.deepEqual(parseGuests(' Ann@Example.com, bo@example.com;\ncy@example.com  ann@example.com,, '), ['ann@example.com', 'bo@example.com', 'cy@example.com']);
+  assert.deepEqual(parseGuests('   '), []);
+});
+
+test('meeting rows sum up guest replies, leaving yourself out', () => {
+  const { replySummary } = load('src/calendarShared.ts');
+  const g = (response, self = false) => ({ email: Math.random() + '@x.y', name: '', response, self, organizer: false });
+  assert.equal(replySummary([g('accepted', true), g('accepted'), g('accepted'), g('none'), g('declined')]), '2 going · 1 not going · 1 no reply');
+  assert.equal(replySummary([g('tentative')]), '1 maybe');
+  assert.equal(replySummary([g('accepted', true)]), '');
+  assert.equal(replySummary(undefined), '');
+});

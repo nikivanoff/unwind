@@ -105,3 +105,31 @@
 .calendar-list .cal-row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:baseline;gap:14px;padding:9px 12px}
 .calendar-list .cal-row-meta{justify-content:flex-end;text-align:right}
 @media (max-width:900px){.calendar-week{grid-template-columns:1fr}.cal-week-day{min-height:0}.calendar-list .cal-row{grid-template-columns:1fr}.calendar-list .cal-row-meta{justify-content:flex-start}}
+/* Meetings: the sticky bar (title, Today, dates, actions) above the intro. */
+.meetings-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.meetings-bar h1{margin:0 8px 0 0;font-size:26px}
+.meetings-bar .button-row{margin-left:auto}
+.meeting-day h3{display:flex;align-items:center;gap:8px}
+.calendar-page>.sticky-head{margin-bottom:10px}.calendar-page>.sticky-head .calendar-legend{margin-bottom:0}
+/* Guests: the invite note in the editor, and replies in the meeting view. */
+.guests-note{font-weight:400;font-size:12px;color:var(--muted)}
+.guests-note.sending{color:#8a6116;font-weight:600}
+.quick-guests{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.quick-guests li{display:flex;align-items:center;gap:7px}.quick-guests svg{color:var(--muted);flex:none}
+.quick-guests .reply{font-style:normal;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;background:#eef2ec;color:var(--muted)}
+.quick-guests .reply.accepted{background:#e5f3ec;color:#1f5a40}.quick-guests .reply.declined{background:#fde4e1;color:#a3271a}.quick-guests .reply.tentative{background:#fff4dc;color:#8a6116}
+/* Week in a narrow window (owner 2026-12-14: half a screen "looks horrible"): seven columns need about
+   1040px, so below that the days stack, each day's meetings side by side and wrapping. Measured on the
+   calendar itself, not the window, so the sidebar and a half-screen window both count. */
+.calendar-page{container-type:inline-size;container-name:calpage}
+@container calpage (max-width:1040px){
+  .calendar-week{grid-template-columns:1fr}
+  .cal-week-day{min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-items:start}
+  .cal-week-day h3,.cal-week-day .cal-empty{grid-column:1/-1}
+  /* Month cells are about 95px wide here: a chip shows its title only (time and length are in its
+     tooltip and quick view), and nothing spills into the next day. */
+  .cal-day{overflow:hidden}
+  .cal-chip time,.cal-chip em{display:none}
+}
+/* The legend wraps instead of pushing the page sideways. */
+.calendar-legend{flex-wrap:wrap;row-gap:4px}

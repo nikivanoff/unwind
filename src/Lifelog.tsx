@@ -7,6 +7,8 @@ import { Search } from './Search';
 import type { SearchResult } from './Search';
 import type { EditRequest } from './ConversationEditor';
 import { briefRowOpen, dueDisplay, groupBriefConversations, plural, toggleBriefRow } from './format';
+import { DateRange, NO_RANGE, TodayButton, useStickyHead, inRange, normalRange, rangeLabel } from './DateRange';
+import type { Range } from './DateRange';
 import './lifelog.css';
 
 export type ConversationLine = { at: number; text: string; sessionId: string; offset: number; speaker?: string; section?: string; key?: string; sectionIndex?: number };
@@ -53,6 +55,8 @@ export function nextReadySpan(spans: ConversationSpan[], from: number, ready: (s
 export function partsLabel(spans: Pick<ConversationSpan, 'sessionId'>[]) { return spans.length > 1 ? plural(new Set(spans.map(s => s.sessionId)).size, 'part') : ''; }
 const COLLAPSED_LINES = 6;
 const AUDIO_CACHE = 3;
+/** Limitless history days opened at once for a From / To range (each is a separate read). */
+const HISTORY_RANGE_DAYS = 31;
 
 // Local calendar day as YYYY-MM-DD, matching electron/history.cjs.
 const dayKey = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -159,6 +163,7 @@ function CategoryPicker({ chosen, list, onChange }: { chosen: string[]; list: st
 
 export function Lifelog({ conversations: allConversations, bridge, audioReady, historyDays, focus, toolbar, actions, onAsk, onDetails, onSearchOpen, categories, onSetCategories }: Props) {
   const [filter, setFilter] = useState('');
+  const headRef = useStickyHead<HTMLDivElement>();
   // Captures with no speech (noise, coughs, a fan) are hidden unless asked for; an edited one always shows.
   const [showQuiet, setShowQuiet] = useState(false);
   const conversations = useMemo(() => (showQuiet ? allConversations : allConversations.filter(c => !c.noSpeech || c.edited)), [allConversations, showQuiet]);
@@ -181,29 +186,42 @@ export function Lifelog({ conversations: allConversations, bridge, audioReady, h
     return { keys, known: set };
   }, [conversations, historyDays]);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const day = selectedDay && days.known.has(selectedDay) ? selectedDay : days.keys[0] ?? null;
+  const today = dayKey(Date.now());
+  // Today opens even before anything is recorded today; any other day must have captures.
+  const day = selectedDay && (days.known.has(selectedDay) || selectedDay === today) ? selectedDay : days.keys[0] ?? null;
   const dayIndex = day ? days.keys.indexOf(day) : -1;
-  const quietCount = useMemo(() => allConversations.filter(c => c.noSpeech && !c.edited && dayKey(c.start) === day).length, [allConversations, day]);
-  const [imported, setImported] = useState<{ day: string; conversations: Conversation[] } | null>(null);
+  // Neighbouring days with captures (keys run newest first), so stepping works from an empty today too.
+  const olderDay = day ? days.keys.find(k => k < day) : undefined;
+  const newerDay = day ? [...days.keys].reverse().find(k => k > day) : undefined;
+  // A From / To range lists every capture on those days, newest first, under day headings.
+  const [range, setRangeState] = useState<Range>(NO_RANGE);
+  const ranged = normalRange(range);
+  const setRange = (r: Range) => { setRangeState(r); window.scrollTo({ top: 0 }); };
+  const shownDay = useCallback((key: string) => (ranged ? inRange(key, ranged) : key === day), [ranged?.from, ranged?.to, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const quietCount = useMemo(() => allConversations.filter(c => c.noSpeech && !c.edited && shownDay(dayKey(c.start))).length, [allConversations, shownDay]);
+  const [imported, setImported] = useState<{ key: string; conversations: Conversation[] } | null>(null);
   const [importedLoading, setImportedLoading] = useState(false);
-  const historyCount = day ? historyDays?.[day] || 0 : 0;
+  // Limitless history loads per day: the newest HISTORY_RANGE_DAYS days with history in a range.
+  const historyInRange = useMemo(() => Object.keys(historyDays || {}).filter(k => (historyDays?.[k] || 0) > 0 && shownDay(k)).sort().reverse(), [historyDays, shownDay]);
+  const historyLoad = historyInRange.slice(0, HISTORY_RANGE_DAYS), historyKey = historyLoad.join();
   const [historyReload, setHistoryReload] = useState(0);
   useEffect(() => {
-    if (!bridge || !day || !historyCount) { setImported(null); return; }
+    if (!bridge || !historyLoad.length) { setImported(null); return; }
     let active = true;
     setImportedLoading(true);
-    bridge.request('getHistoryDay', { date: day })
-      .then(result => { if (active) setImported({ day, conversations: ((result as { conversations?: ImportedConversation[] })?.conversations || []).map(fromImported) }); })
-      .catch(() => { if (active) setImported({ day, conversations: [] }); })
+    Promise.all(historyLoad.map(date => bridge.request('getHistoryDay', { date })
+      .then(result => ((result as { conversations?: ImportedConversation[] })?.conversations || []).map(fromImported))
+      .catch(() => [] as Conversation[])))
+      .then(lists => { if (active) setImported({ key: historyKey, conversations: lists.flat() }); })
       .finally(() => { if (active) setImportedLoading(false); });
     return () => { active = false; };
-  }, [bridge, day, historyCount, historyReload]);
+  }, [bridge, historyKey, historyReload]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = useMemo(() => {
-    const own = conversations.filter(c => dayKey(c.start) === day);
-    const theirs = imported?.day === day ? imported.conversations : [];
+    const own = conversations.filter(c => shownDay(dayKey(c.start)));
+    const theirs = imported?.key === historyKey ? imported.conversations : [];
     const all = [...own, ...theirs].sort((a, b) => b.start - a.start);
     return filter ? all.filter(c => (categories?.byCapture[c.id] || []).some(n => n.toLowerCase() === filter.toLowerCase())) : all;
-  }, [conversations, day, imported, filter, categories]);
+  }, [conversations, shownDay, imported, historyKey, filter, categories]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState('');
   const [openClips, setOpenClips] = useState<Set<string>>(new Set());
@@ -306,6 +324,7 @@ export function Lifelog({ conversations: allConversations, bridge, audioReady, h
   const handledFocus = useRef(0);
   useEffect(() => {
     if (!focus) return;
+    setRangeState(NO_RANGE);
     setSelectedDay(focus.day);
     setExpanded(prev => (prev.has(focus.conversationId) ? prev : new Set(prev).add(focus.conversationId)));
   }, [focus]);
@@ -421,28 +440,41 @@ export function Lifelog({ conversations: allConversations, bridge, audioReady, h
       {c.lines.length > COLLAPSED_LINES && <button className="text-button show-more" onClick={e => (open ? collapse(c.id, e.currentTarget) : setExpanded(prev => new Set(prev).add(c.id)))}>{open ? 'Show less' : `Show all ${c.lines.length} lines`}</button>}
     </article>;
   };
-  const rows = useMemo(() => groupBriefConversations(visible), [visible]);
+  // One section per day: a single untitled one for a day, one under each day's heading for a range.
+  const sections = useMemo(() => {
+    const byDay: { day: string; items: Conversation[] }[] = [];
+    for (const c of visible) { const k = dayKey(c.start); if (byDay.at(-1)?.day !== k) byDay.push({ day: k, items: [] }); byDay.at(-1)!.items.push(c); }
+    return byDay.map(g => ({ day: g.day, rows: groupBriefConversations(g.items) }));
+  }, [visible]);
   const label = day ? dayLabel(dayStart(day)) : null;
+  const goToday = () => { setRangeState(NO_RANGE); setSelectedDay(today); setQuery(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   return <div className="lifelog">
+    <div ref={headRef} className="sticky-head">
     <div className="lifelog-daybar">
-      <button className="icon-button" aria-label="Previous day" disabled={dayIndex < 0 || dayIndex >= days.keys.length - 1} onClick={() => setSelectedDay(days.keys[dayIndex + 1])}><ChevronLeft size={18} /></button>
-      <button className="icon-button" aria-label="Next day" disabled={dayIndex <= 0} onClick={() => setSelectedDay(days.keys[dayIndex - 1])}><ChevronRight size={18} /></button>
-      <DayPicker day={day} known={days.known} onPick={day => { setSelectedDay(day); setQuery(''); }} />
-      {label ? <h1><span>{label.relative}</span> {label.date}</h1> : <h1>Captures</h1>}
-      {dayIndex > 0 && <button className="text-button" onClick={() => setSelectedDay(days.keys[0])}>Latest day</button>}
+      {!ranged && <><button className="icon-button" aria-label="Previous day" disabled={!olderDay} onClick={() => olderDay && setSelectedDay(olderDay)}><ChevronLeft size={18} /></button>
+      <button className="icon-button" aria-label="Next day" disabled={!newerDay} onClick={() => newerDay && setSelectedDay(newerDay)}><ChevronRight size={18} /></button>
+      <DayPicker day={day} known={days.known} onPick={day => { setSelectedDay(day); setQuery(''); }} /></>}
+      {ranged ? <h1><span>Captures</span> {rangeLabel(range)}</h1> : label ? <h1><span>{label.relative}</span> {label.date}</h1> : <h1>Captures</h1>}
+      <TodayButton current={!ranged && day === today} onClick={goToday} />
+      {!ranged && dayIndex > 0 && day !== today && <button className="text-button" onClick={() => setSelectedDay(days.keys[0])}>Latest day</button>}
       {toolbar && <div className="lifelog-toolbar">{toolbar}</div>}
     </div>
     <div className="captures-bar">
       <label className="captures-search"><SearchIcon size={17} /><input type="search" aria-label="Search captures" placeholder='Search every capture: words, names, "exact phrases"' value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }} />{query && <button className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button>}</label>
       {!!categories?.list.length && <select className="category-filter" aria-label="Show category" value={filter} onChange={e => setFilter(e.target.value)}><option value="">All categories</option>{categories.list.map(n => <option key={n} value={n}>{n}</option>)}</select>}
+      <DateRange value={range} onChange={setRange} />
       {actions && <div className="captures-actions">{actions}</div>}
     </div>
+    </div>
+    {ranged && historyInRange.length > historyLoad.length && <p className="quiet-note">Limitless history is shown for the newest {HISTORY_RANGE_DAYS} days in these dates ({historyInRange.length} have history). Narrow the dates to see the rest.</p>}
     {playError && <div className="lifelog-error" role="alert">{playError}</div>}
     {query.trim() ? <Search bridge={bridge} embedded query={query} onQueryChange={setQuery} onOpen={r => { setQuery(''); onSearchOpen?.(r); }} /> : <>
-    {importedLoading && !visible.length && <div className="lifelog-empty"><LoaderCircle size={24} className="spin" /><p>Opening this day…</p></div>}
-    {!importedLoading && !visible.length && <div className="lifelog-empty"><CalendarDays size={28} /><h2>No captures yet.</h2><p>Recordings from your pendant, this PC and imported audio appear here, grouped into conversations by the time they were recorded.</p></div>}
-    <div className="lifelog-list">
-      {rows.map(row => {
+    {importedLoading && !visible.length && <div className="lifelog-empty"><LoaderCircle size={24} className="spin" /><p>{ranged ? 'Opening these days…' : 'Opening this day…'}</p></div>}
+    {!importedLoading && !visible.length && (ranged || day === today) && <div className="lifelog-empty"><CalendarDays size={28} /><h2>{ranged ? 'No captures on these dates.' : 'Nothing captured today yet.'}</h2><p>{ranged ? 'Clear the dates to go back to one day at a time.' : 'Recordings from today appear here as they are copied. Use the arrows or the calendar to open an earlier day.'}</p></div>}
+    {!importedLoading && !visible.length && !ranged && day !== today && <div className="lifelog-empty"><CalendarDays size={28} /><h2>No captures yet.</h2><p>Recordings from your pendant, this PC and imported audio appear here, grouped into conversations by the time they were recorded.</p></div>}
+    {sections.map(section => <div className="lifelog-list" key={section.day} data-day={section.day}>
+      {ranged && <h2 className="capture-day-head">{(l => <><span>{l.relative}</span> {l.date}</>)(dayLabel(dayStart(section.day)))}</h2>}
+      {section.rows.map(row => {
         if (row.kind === 'conversation') return card(row.conversation);
         const list = row.conversations, open = briefRowOpen(row, openClips) || list.some(c => c.id === playing?.conversation.id);
         return <section key={row.id} className={`brief-group ${open ? 'open' : ''}`} aria-label="Short clips with no speech">
@@ -453,7 +485,7 @@ export function Lifelog({ conversations: allConversations, bridge, audioReady, h
           {open && <div className="brief-cards">{list.map(c => card(c))}</div>}
         </section>;
       })}
-    </div>
+    </div>)}
     {quietCount > 0 && <p className="quiet-note">{showQuiet ? <>Showing {plural(quietCount, 'clip')} with no speech (background sounds the speech model could not turn into words). <button className="text-button" onClick={() => setShowQuiet(false)}>Hide them</button></> : <>{plural(quietCount, 'clip')} with no speech {quietCount === 1 ? 'is' : 'are'} hidden (background sounds such as a fan, a sink or a cough). <button className="text-button" onClick={() => setShowQuiet(true)}>Show them</button></>}</p>}
     </>}
     <audio ref={audioRef} preload="metadata" onTimeUpdate={onTimeUpdate} onEnded={advance} onPause={() => setPaused(true)} onPlay={() => setPaused(false)} />

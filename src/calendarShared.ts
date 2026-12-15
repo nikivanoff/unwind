@@ -2,9 +2,11 @@
 export type CalendarEvent = {
   id: string; source: 'local' | 'google' | 'microsoft'; accountId: string | null; title: string; start: number; end: number; allDay: boolean;
   location: string; joinUrl: string; description: string; attendees: string[]; pending: string | null;
+  guests?: Guest[]; organizer?: boolean; // guests with emails: synced events, once a sync has read them
   autoRecord: boolean; autoRecordChoice: boolean | null; recordingStarted: boolean;
   alsoIn?: { id: string; accountId: string | null; source: CalendarEvent['source'] }[]; // the same meeting in other connected calendars
 };
+export type Guest = { email: string; name: string; response: 'accepted' | 'declined' | 'tentative' | 'none'; self: boolean; organizer: boolean };
 export type CalendarAccount = { id: string; provider: 'google' | 'microsoft'; email: string; connectedAt: number | null; lastSync: number | null; error: string };
 export type CalendarState = {
   autoRecordAll: boolean; microphone: boolean; accounts: CalendarAccount[]; events: CalendarEvent[]; syncing: boolean;
@@ -52,3 +54,10 @@ export function localMs(day: string, time: string) {
   return new Date(y, m - 1, d, h || 0, min || 0).getTime();
 }
 export const timeInput = (ms: number) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+/** Guest replies for a meeting row, e.g. "2 going · 1 no reply" (yourself left out); '' when guests are not known. */
+export function replySummary(guests: Guest[] | undefined): string {
+  const others = (guests || []).filter(g => !g.self);
+  const parts: [Guest['response'], string][] = [['accepted', 'going'], ['tentative', 'maybe'], ['declined', 'not going'], ['none', 'no reply']];
+  return parts.map(([r, label]) => [others.filter(g => g.response === r).length, label] as const).filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`).join(' · ');
+}

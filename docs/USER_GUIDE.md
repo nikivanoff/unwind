@@ -17,7 +17,8 @@ Keep the app running (it can sit in the background) so it can sync. Turning the 
 
 Captures is your timeline. Each card is one conversation: speech close together in time is joined into one capture, and a pause with nobody speaking starts a new one, even when the pendant kept recording room sound in between.
 
-- **Change day:** use the arrows, or the calendar button next to them. Days with recordings have a dot. **Latest day** jumps back to today.
+- **Change day:** use the arrows, or the calendar button next to them. Days with recordings have a dot. **Today** opens today, even before anything is recorded; **Latest day** opens the newest day with recordings.
+- **Several days at once:** set **From** and **To** next to the search box to list every capture on those days, newest first. The × clears them. Captures, Calendar, Meetings and Reminders all have **Today** and **From / To**, and their top bar stays on screen while you scroll.
 - **Search:** type in the search box at the top (or press **Ctrl+K** anywhere). Results come from every capture, your Limitless history, reminders and Ask chats. Click a result to open that moment. Use quotes for an exact phrase. Clear the box to return to the day view.
 - **Play:** **Play conversation** plays every part of the capture in order. Click the play mark next to any line to start from there. The player at the bottom has a seek bar across the whole capture and a speed control (0.75× to 2×).
 - **Ask:** asks the local AI about this one capture (see Ask).
@@ -44,6 +45,7 @@ Calendar shows your meetings and your recordings side by side.
 - **Show:** Both, Calendar (meetings only) or Recordings (captures only). Blue items are meetings, green items are your recordings (title, start time and length), tan items are conversations from your Limitless history. A small microphone marks a meeting set to auto-record.
 - **Click any item** for a quick view. A recording's quick view has **Open in Captures** and **Ask about it**. A meeting's quick view shows its time, place, link (**Join the meeting** opens it in your browser), attendees and notes, the recording made during it if there is one, an **Auto-record** checkbox, and **Edit**, **Delete** and **Open in Meetings**.
 - **New meeting** (or double-click a day) adds a meeting: to UnWind only, or to a connected Google or Outlook calendar.
+- **Guests:** on a Google or Outlook meeting you organize, type email addresses in **Guests**. When you save, Google or Outlook emails each new guest an invitation, and guests are told about later changes and about a cancellation. Each guest's reply (Going, Maybe, Not going) shows when you open the meeting. A meeting someone else organizes shows its guests, but only the organizer can change them. UnWind-only meetings cannot send invitations.
 - **+N more** on a busy day lists everything on it. The arrows change month; **Today** jumps back.
 
 ## Meetings

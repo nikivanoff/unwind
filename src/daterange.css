@@ -1,0 +1,15 @@
+/* From / To range and the Today button, shared by Captures, Calendar, Meetings and Reminders. */
+.date-range{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:var(--white);padding:3px 6px 3px 10px;font-size:12.5px;color:var(--muted)}
+.date-range.active{border-color:var(--mint-dark);box-shadow:0 0 0 2px rgba(187,223,203,.55)}
+.date-range label{display:inline-flex;align-items:center;gap:5px}
+.date-range input{border:0;background:none;font:inherit;color:var(--text);padding:3px 2px;min-width:0}
+.date-range input:focus-visible{outline:2px solid var(--mint-dark);outline-offset:1px;border-radius:4px}
+.date-range-clear{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:6px;background:#eef2ec;color:var(--text);cursor:pointer}
+.date-range-clear:hover{background:#e2ebe4}
+.today-button{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--white);font:inherit;font-size:13px;font-weight:600;color:var(--mint-dark);cursor:pointer}
+.today-button:hover{border-color:var(--mint);background:#f3faf6}
+.today-button.current{color:var(--muted)}
+/* The head of each dated view stays on screen while its list scrolls (the window is the scroller). */
+.sticky-head{position:sticky;top:0;z-index:25;background:var(--canvas);margin-left:-8px;margin-right:-8px;padding:10px 8px 8px;box-shadow:0 1px 0 var(--line)}
+/* What a Today jump or a search hit scrolls to lands below the sticky head. */
+[data-day],.cal-list-day,.cal-week-day,#meetings-upcoming,.meeting-row,.conversation-lines li{scroll-margin-top:calc(var(--sticky-h,0px) + 12px)}

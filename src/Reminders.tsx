@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CheckCircle2, Clock3, LoaderCircle, RotateCcw, X } from 'lucide-react';
 import { dueDisplay } from './format';
+import { DateRange, NO_RANGE, TodayButton, useStickyHead, inRange, rangeLabel } from './DateRange';
+import type { Range } from './DateRange';
 import './lifelog.css';
 
 type Status = 'suggested' | 'accepted' | 'done' | 'dismissed';
@@ -12,6 +14,7 @@ const TABS: { id: Status; label: string }[] = [
 ];
 const PAGE = 60;
 const dayLabel = (ms: number) => new Date(ms).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+const dayOf = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 // A local status change that a getReminders response may not reflect yet. settledFetch is the last fetch
@@ -26,6 +29,7 @@ export function mergeReminderOverrides(items: Reminder[], overrides: Map<string,
 // Accept / Dismiss / Done kept in the encrypted library.
 export function Reminders({ bridge, revision }: { bridge?: Bridge; revision: unknown }) {
   const [items, setItems] = useState<Reminder[] | null>(null);
+  const headRef = useStickyHead<HTMLDivElement>();
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Status>('suggested');
   const [shown, setShown] = useState(PAGE);
@@ -39,14 +43,26 @@ export function Reminders({ bridge, revision }: { bridge?: Bridge; revision: unk
     bridge.request('getReminders').then(r => { if (active) setItems(mergeReminderOverrides((r as { items: Reminder[] }).items || [], overrides.current, fetchId)); }).catch(e => { if (active) setError(e instanceof Error ? e.message : 'Reminders could not be opened.'); });
     return () => { active = false; };
   }, [bridge, revision]);
-  useEffect(() => setShown(PAGE), [tab]);
-  const counts = useMemo(() => Object.fromEntries(TABS.map(t => [t.id, (items || []).filter(i => i.status === t.id).length])), [items]);
-  const visible = useMemo(() => (items || []).filter(i => i.status === tab), [items, tab]);
+  // A From / To range keeps the reminders found on those days.
+  const [range, setRange] = useState<Range>(NO_RANGE);
+  useEffect(() => setShown(PAGE), [tab, range]);
+  const inDates = useMemo(() => (items || []).filter(i => inRange(dayOf(i.createdAt), range)), [items, range]);
+  const counts = useMemo(() => Object.fromEntries(TABS.map(t => [t.id, inDates.filter(i => i.status === t.id).length])), [inDates]);
+  const visible = useMemo(() => inDates.filter(i => i.status === tab), [inDates, tab]);
+  const today = dayOf(Date.now());
+  // Today: out of a range that leaves today out, then to today's reminders (or the newest day before today).
+  const goToday = () => {
+    if (!inRange(today, range)) setRange(NO_RANGE);
+    requestAnimationFrame(() => {
+      const day = [...document.querySelectorAll<HTMLElement>('.reminder-day[data-day]')].find(el => (el.dataset.day || '') <= today);
+      if (day) day.scrollIntoView({ block: 'start', behavior: 'smooth' }); else window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  };
   const groups = useMemo(() => {
-    const out: { day: string; items: Reminder[] }[] = [];
+    const out: { day: string; key: string; items: Reminder[] }[] = [];
     for (const item of visible.slice(0, shown)) {
       const day = dayLabel(item.createdAt);
-      if (out.at(-1)?.day !== day) out.push({ day, items: [] });
+      if (out.at(-1)?.day !== day) out.push({ day, key: dayOf(item.createdAt), items: [] });
       out.at(-1)!.items.push(item);
     }
     return out;
@@ -64,12 +80,15 @@ export function Reminders({ bridge, revision }: { bridge?: Bridge; revision: unk
     }
   }
   return <div className="reminders">
-    <div className="reminders-head"><h1>Reminders</h1><p>Tasks found in your conversations: imported from Limitless, and suggested by local AI for new pendant recordings. Nothing is sent anywhere.</p></div>
-    <div className="reminder-tabs" role="tablist">{TABS.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}<span>{(counts[t.id] || 0).toLocaleString()}</span></button>)}</div>
+    <div ref={headRef} className="sticky-head reminders-sticky">
+      <div className="reminders-head"><h1>Reminders</h1><TodayButton onClick={goToday} /><DateRange value={range} onChange={setRange} /></div>
+      <div className="reminder-tabs" role="tablist">{TABS.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}<span>{(counts[t.id] || 0).toLocaleString()}</span></button>)}</div>
+    </div>
+    <p className="reminders-intro">Tasks found in your conversations: imported from Limitless, and suggested by local AI for new pendant recordings. Nothing is sent anywhere.{range.from || range.to ? <> <strong>Dates: {rangeLabel(range)}.</strong></> : null}</p>
     {error && <div className="lifelog-error" role="alert">{error}</div>}
     {!items && !error && <div className="lifelog-empty"><LoaderCircle size={24} className="spin" /><p>Opening reminders…</p></div>}
-    {items && !visible.length && <div className="lifelog-empty"><CheckCircle2 size={28} /><h2>Nothing here.</h2><p>{tab === 'suggested' ? 'Import your Limitless history or turn on local AI in Settings to see suggested reminders.' : 'Reminders you move here will appear in this list.'}</p></div>}
-    {groups.map(group => <section key={group.day} className="reminder-day"><h2>{group.day}</h2>
+    {items && !visible.length && <div className="lifelog-empty"><CheckCircle2 size={28} /><h2>Nothing here.</h2><p>{range.from || range.to ? 'No reminders on these dates. Clear the dates to see every day.' : tab === 'suggested' ? 'Import your Limitless history or turn on local AI in Settings to see suggested reminders.' : 'Reminders you move here will appear in this list.'}</p></div>}
+    {groups.map(group => <section key={group.day} className="reminder-day" data-day={group.key}><h2>{group.day}</h2>
       {group.items.map(item => <article key={item.id} className={`reminder-card ${item.status}`}>
         <button className="reminder-check" aria-label={item.status === 'done' ? 'Mark as not done' : 'Mark as done'} onClick={() => void setStatus(item, item.status === 'done' ? 'accepted' : 'done')}>{item.status === 'done' && <Check size={13} />}</button>
         <div className="reminder-main">

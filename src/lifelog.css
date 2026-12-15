@@ -60,7 +60,7 @@
 .conversation-lines p{margin:0;line-height:1.55;color:#3d4d45}
 .show-more{margin-top:6px}
 /* Expanded transcript: a "Show less" that rides along at the top while the reader scrolls the card. */
-.lines-collapse{position:sticky;top:10px;z-index:5;display:flex;justify-content:flex-end;align-items:center;height:32px;margin-top:4px;pointer-events:none}
+.lines-collapse{position:sticky;top:calc(var(--sticky-h,0px) + 10px);z-index:5;display:flex;justify-content:flex-end;align-items:center;height:32px;margin-top:4px;pointer-events:none}
 .lines-collapse .text-button{pointer-events:auto;background:var(--white);border:1px solid var(--line);border-radius:999px;padding:4px 12px;box-shadow:0 4px 14px rgba(23,47,53,.12)}
 .lifelog-player{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(23,47,53,.25);min-width:360px;max-width:640px;z-index:20}
 .lifelog-player>div{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -194,3 +194,12 @@
 .category-pop form button{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--white);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)}
 .category-filter{height:40px;border:1px solid var(--line);border-radius:11px;background:var(--white);padding:0 10px;font:inherit;color:var(--text)}
 .quiet-note{margin:18px 4px 0;color:var(--muted);font-size:12.5px}
+/* Reminders: title, Today and dates in one row, the tabs under it, both kept on screen. */
+.reminders-sticky .reminders-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.reminders-sticky .reminders-head h1{margin-right:8px}
+.reminders-sticky .reminder-tabs{margin-bottom:0}
+.reminders-intro{color:var(--muted);margin:12px 0 18px}
+/* Captures: the day bar and search bar stay on screen; a date range lists days under headings. */
+.lifelog>.sticky-head{margin-bottom:18px}.lifelog>.sticky-head .lifelog-daybar{margin-bottom:12px}.lifelog>.sticky-head .captures-bar{margin:0}
+.capture-day-head{font-size:15px;font-weight:650;color:#2c4037;margin:22px 0 10px}.capture-day-head span{color:var(--mint-dark)}
+.lifelog-list+.lifelog-list .capture-day-head{margin-top:28px}
