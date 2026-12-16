@@ -229,7 +229,8 @@ function noteSyncStatus(){
   try{
     const p=polling?.snapshot();if(!p)return;
     const note=JSON.stringify({at:new Date().toISOString(),status:p.status,failures:p.failures,nextCheck:p.nextCheck,checking:p.checking,
-      busy:{operation:operationBusy,background:backgroundBusy,capture:capture.active,playback:!!playbackSession,manualInference:manualInference(),device:device.status},lastAutoFree});
+      busy:{operation:operationBusy,background:backgroundBusy,capture:capture.active,playback:!!playbackSession,manualInference:manualInference(),device:device.status},lastAutoFree,
+      waiting:typeof worker?.waiting==='function'?worker.waiting():[]});
     if(note.slice(note.indexOf(',')) === lastSyncNote)return;lastSyncNote=note.slice(note.indexOf(','));
     if(root)fs.writeFileSync(path.join(root,'audio','.sync-status.json'),note);
   }catch{}

@@ -224,6 +224,21 @@ unproven page stays on the pendant. If the reported oldest page is one the penda
 `Worker.note_release_check` writes page numbers only (never content) to `.last-release-check.json` explaining
 the first unproven page.
 
+**Pendant replies never hold the worker.** Every worker request runs under one lock, and a pendant request first
+waits for earlier replies to be handled (`Worker.drain_queue`). That wait is bounded (`QUEUE_DRAIN_SECONDS`, 15 s),
+and a stopped reader (`Worker.consume`) is restarted first. One reply or notification that fails unexpectedly is
+skipped, not fatal to the reader, and a control request waiting on it fails at once. Each such fault is written to
+`.worker-faults.json` (place, exception type, file:line, time; last 20; never content). Before 0.3.18 one such
+failure held the lock forever and stopped every check, reconnect and copy (2026-12-16).
+
+**Long requests and who holds the worker.** A request line may be up to 16 MB (`MAX_LINE`, the same bound as the
+app's reply limit); a longer one is refused under its own id ("Request is too large"), so the app's call fails at
+once. Until 0.3.19 the limit was 64 KB and an oversized line was answered with no id, which the app could never
+match: the cleanup request (every library id plus up to 5,000 kept ids) outgrew it on 2026-12-16 and paused sync
+for its 15-minute timeout over and over. `.worker-busy.json` names the request holding the worker lock and those
+waiting for it (`Worker.held`), and `.sync-status.json` lists the app's unanswered requests by name and age
+(`waiting`); names and times only.
+
 **Damaged encrypted chunks.** `page_audio_and_encrypted`: once one encrypted chunk on a page authenticates with
 a key on this PC, the key is proven for that page. Any other chunk on it that fails, or decrypts to non-Opus, is
 pendant damage: skipped, the good audio kept, and the page counts as read (its exact bytes stay in the source). A

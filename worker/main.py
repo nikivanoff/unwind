@@ -1,6 +1,7 @@
 """UnWind NDJSON stdio worker. Run: python -I -u worker/main.py."""
 import asyncio
 import base64
+import contextlib
 from dataclasses import dataclass, field
 import importlib
 import importlib.util
@@ -8,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import sys
 import threading
 import time
@@ -29,10 +31,13 @@ from health import inspect as inspect_health
 import pendant_crypto
 from bluetooth_diagnostics import classify as classify_bluetooth, message as bluetooth_message
 
-VERSION = '0.3.17'
+VERSION = '0.3.19'
 ARM_ROUNDS = 3  # SetServerPublicKey writes per connection when the GATT write fails.
 LIVE_ENCRYPTED_WARNING = 'The pendant sent encrypted audio that no key on this PC can unlock'
-MAX_LINE = 65536
+# One request line; the same bound as the app's reply limit (electron/worker.cjs). Was 64 KB until
+# 0.3.19: the cleanup request (every library id plus kept ids) outgrew it and was never answered.
+MAX_LINE = 16 * 1024 * 1024
+REQUEST_ID_PREFIX = re.compile(rb'^\s*\{\s*"id"\s*:\s*"([A-Za-z0-9-]{1,128})"')
 MAX_CAPTURE_SECONDS = 600  # Live only; decoder also has an explicit per-part hard bound.
 STORED_PART_SECONDS = 300
 STORED_JOURNAL_TARGET = 32 * 1024 * 1024
@@ -58,6 +63,10 @@ STORED_IDLE_SECONDS = 5      # pendant silence that ends a stored copy
 CAPTURE_TICK_SECONDS = 0.5
 LATE_TICK_SECONDS = 1.5      # a timer tick this late means the event loop itself was stalled
 LEFTOVER_DELAY_SECONDS = 30  # start-up settles first; see resolve_leftovers
+# A pendant request first waits for queued replies to be handled, under the worker lock. Unbounded, one
+# stuck queue held the lock forever and stopped every check (2026-12-16); see drain_queue.
+QUEUE_DRAIN_SECONDS = 15.0
+FAULT_FILE_ENTRIES = 20
 RESET_DEVICE_FIELD = 11  # ServerCommandMsg.reset_device (reboot)
 
 
@@ -175,6 +184,8 @@ class Worker:
         # (about 1.5k notifications per 1.2 s check on a real pendant).
         self.queue = asyncio.Queue(maxsize=8192)
         self.consumer = None
+        self.lock_holder = None
+        self.lock_waiting = []
         self.control_future = None
         self.control_parser = Reassembler()
         self.control_kind = 'status'
@@ -235,7 +246,7 @@ class Worker:
             return await self.model_tier_call(method, params)
         if method not in ('initialize', 'scan', 'connect', 'disconnect', 'start_capture', 'start_sync', 'stop_capture', 'get_device_status', 'set_led_brightness', 'preview_release', 'release_synced', 'inspect_audio', 'list_audio_parts', 'backfill_timeline', 'backfill_telemetry', 'read_telemetry', 'mic_status', 'restart_device', 'find_duplicate_parts', 'prune_evidence', 'continue_release', 'sync_clock', 'shutdown', 'transcription_hardware', 'install_model', 'cancel_model_install') and method not in ENCRYPTION_METHODS:
             raise WorkerError('Unknown worker method')
-        async with self.lock:
+        async with self.held(method):
             if method == 'initialize':
                 return await self.initialize(params)
             if method != 'shutdown':
@@ -385,7 +396,7 @@ class Worker:
                     # commands and with no copy running, never from the proof's thread.
                     while self.capture is not None:
                         await asyncio.sleep(1)
-                    async with self.lock:
+                    async with self.held('clear_leftover'):
                         if self.capture is not None:
                             continue  # a copy began this instant: leave it for the next start
                         cleared = self.store.clear_leftover(sid)
@@ -544,7 +555,7 @@ class Worker:
             raise WorkerError('Stop capture or stored sync before requesting device status')
         if not self.client or not self.client.is_connected:
             raise WorkerError('Connect a compatible pendant before requesting device status')
-        await self.queue.join()
+        await self.drain_queue()
         self.control_parser = Reassembler()
         self.control_future = self.loop.create_future()
         self.control_kind = kind
@@ -635,7 +646,7 @@ class Worker:
         Without write-with-response delivery cannot be known: 'unconfirmed'.
         """
         acknowledged = 'write' in self.tx.properties
-        await self.queue.join()
+        await self.drain_queue()
         self.control_parser = Reassembler()
         self.control_future = self.loop.create_future()
         self.control_kind = 'server_key'
@@ -1418,32 +1429,100 @@ class Worker:
             attributed.append({**part, 'firstPage': first, 'lastPage': last, 'missingInside': inside})
         return attributed
 
+    def note_fault(self, where, error=None):
+        """Record an unexpected worker fault, content-free (place, exception type, file:line, time), last 20 kept."""
+        try:
+            frame = None
+            tb = getattr(error, '__traceback__', None)
+            while tb is not None:
+                frame, tb = tb, tb.tb_next
+            entry = {'at': int(time.time() * 1000), 'where': where, 'type': type(error).__name__ if error is not None else None,
+                     'line': f'{Path(frame.tb_frame.f_code.co_filename).name}:{frame.tb_lineno}' if frame else None}
+            path = self.store.directory / '.worker-faults.json'
+            entries = json.loads(path.read_text()) if path.exists() else []
+            if not isinstance(entries, list):
+                entries = []
+            path.write_text(json.dumps((entries + [entry])[-FAULT_FILE_ENTRIES:]))
+        except Exception:
+            pass
+
+    @contextlib.asynccontextmanager
+    async def held(self, name):
+        """Take the worker lock, recording which request holds it and which wait (names only) in
+        .worker-busy.json, so a stalled sync shows its culprit (2026-12-16: hours with no clue)."""
+        self.lock_waiting.append(name)
+        self.note_lock()
+        try:
+            await self.lock.acquire()
+        finally:
+            self.lock_waiting.remove(name)
+        self.lock_holder = (name, int(time.time() * 1000))
+        self.note_lock()
+        try:
+            yield
+        finally:
+            self.lock_holder = None
+            self.lock.release()
+            self.note_lock()
+
+    def note_lock(self):
+        try:
+            holder, since = self.lock_holder or (None, None)
+            path = self.store.directory / '.worker-busy.json'
+            path.write_text(json.dumps({'at': int(time.time() * 1000), 'holder': holder, 'since': since,
+                                        'waiting': list(self.lock_waiting)}))
+        except Exception:
+            pass
+
+    async def drain_queue(self):
+        """Wait, bounded, until queued replies are handled; restart a reader that has stopped."""
+        if self.consumer is not None and self.consumer.done():
+            error = None if self.consumer.cancelled() else self.consumer.exception()
+            self.note_fault('consumer_restarted', error)
+            self.consumer = asyncio.create_task(self.consume())
+        try:
+            await asyncio.wait_for(self.queue.join(), timeout=QUEUE_DRAIN_SECONDS)
+        except asyncio.TimeoutError as error:
+            self.note_fault('queue_drain', error)
+            raise WorkerError('Earlier pendant replies are still being handled. Try again in a moment.') from None
+
     async def consume(self):
         while True:
             cap, data = await self.queue.get()
             try:
-                if isinstance(cap, ControlReceipt):
-                    if self.control_future is not cap.future or self.client is not cap.client or self.connection_epoch != cap.connection_epoch:
-                        continue
-                    try:
-                        payload = self.control_parser.push(data)
-                        if payload is not None and not self.control_future.done():
-                            if self.control_parser.gaps:
-                                raise ProtocolError('Fresh control response had fragment gaps')
-                            parser = {'info': parse_device_info, 'time': parse_time_response, 'server_key': parse_ack}.get(self.control_kind)
-                            result = parser(payload, self.control_request_id) if parser else parse_status(payload)
-                            if self.control_kind == 'info':
-                                # Same fresh, matched response: the pendant's audio key (field 15).
-                                self.device_audio_pub = device_audio_key(payload)
-                                self.device_audio_epoch = self.connection_epoch
-                            self.control_future.set_result(result)
-                    except (ProtocolError, ValueError):
-                        pass
-                elif cap is not None and self.capture is cap and not cap.failure:
-                    self.process_notification(cap, data)
+                self.consume_item(cap, data)
+            except Exception as error:
+                # One bad item must not end the reader: a stopped reader held the worker lock forever (2026-12-16).
+                self.note_fault('consume', error)
             finally:
                 self.queue.task_done()
             await asyncio.sleep(0)
+
+    def consume_item(self, cap, data):
+        if isinstance(cap, ControlReceipt):
+            if self.control_future is not cap.future or self.client is not cap.client or self.connection_epoch != cap.connection_epoch:
+                return
+            try:
+                payload = self.control_parser.push(data)
+                if payload is not None and not self.control_future.done():
+                    if self.control_parser.gaps:
+                        raise ProtocolError('Fresh control response had fragment gaps')
+                    parser = {'info': parse_device_info, 'time': parse_time_response, 'server_key': parse_ack}.get(self.control_kind)
+                    result = parser(payload, self.control_request_id) if parser else parse_status(payload)
+                    if self.control_kind == 'info':
+                        # Same fresh, matched response: the pendant's audio key (field 15).
+                        self.device_audio_pub = device_audio_key(payload)
+                        self.device_audio_epoch = self.connection_epoch
+                    self.control_future.set_result(result)
+            except (ProtocolError, ValueError):
+                pass
+            except Exception:
+                # Unexpected: end this request now rather than at its timeout; consume() records the fault.
+                if self.control_future is not None and not self.control_future.done():
+                    self.control_future.set_exception(WorkerError('The pendant reply could not be read'))
+                raise
+        elif cap is not None and self.capture is cap and not cap.failure:
+            self.process_notification(cap, data)
 
     def publish_capture(self, cap, force=False):
         now = time.monotonic()
@@ -1519,7 +1598,7 @@ class Worker:
                 return
 
     async def automatic_stop(self, cap, reason):
-        async with self.lock:
+        async with self.held('automatic_stop:' + reason):
             if self.capture is not cap:
                 return
             try:
@@ -2048,7 +2127,7 @@ class Worker:
             self.loop.call_soon_threadsafe(lambda: asyncio.create_task(self.device_lost(client)))
 
     async def device_lost(self, client):
-        async with self.lock:
+        async with self.held('device_lost'):
             if self.client is not client:
                 return
             self.event('device_lost', {'error': 'Bluetooth connection lost; the PC stream is interrupted'})
@@ -2259,9 +2338,11 @@ async def run_stdio(role='all'):
                 incoming.put(None)
                 return
             if len(line) > MAX_LINE:
+                # The app writes the id first: refuse under it so its call fails now, not at its timeout.
+                found = REQUEST_ID_PREFIX.match(line)
                 while line and not line.endswith(b'\n'):
                     line = sys.stdin.buffer.readline(MAX_LINE + 1)
-                value = b''
+                value = ('too_large', found.group(1).decode('ascii') if found else None)
             else:
                 value = line
             incoming.put(value)
@@ -2271,6 +2352,9 @@ async def run_stdio(role='all'):
         method = None
         admitted = False
         try:
+            if isinstance(raw, tuple):
+                request_id = raw[1]
+                raise WorkerError('Request is too large')
             request = json.loads(raw)
             if not isinstance(request, dict):
                 raise WorkerError('Request must be an object')

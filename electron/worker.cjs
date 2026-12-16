@@ -42,12 +42,14 @@ class NativeWorker extends EventEmitter {
     });
   }
   fail(message){if(this.failureSent)return;this.failureSent=true;for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(new Error(message));}this.pending.clear();if(this.child)this.child.kill();this.emit('fault',message);}
+  // Requests still waiting for a reply: method names and ages only, for the sync status file.
+  waiting(now=Date.now()){return [...this.pending.values()].map(p=>({method:p.method,seconds:Math.round((now-p.at)/1000)}));}
   call(method,params={},timeout=30000){
     if(this.failureSent||!this.child||!this.child.stdin.writable)return Promise.reject(new Error('Local runtime is not available.'));
     const id=crypto.randomUUID();
     return new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error(`${method.replaceAll('_',' ')} timed out. Device or processing state may be unknown.`));},timeout);
-      this.pending.set(id,{resolve,reject,timer});
+      this.pending.set(id,{resolve,reject,timer,method,at:Date.now()});
       this.child.stdin.write(JSON.stringify({id,method,params})+'\n',error=>{if(error){clearTimeout(timer);this.pending.delete(id);reject(new Error('Local runtime input is closed.'));}});
     });
   }

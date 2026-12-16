@@ -381,17 +381,161 @@ class StdioTests(unittest.TestCase):
             outputs = [json.loads(line) for line in result.stdout.splitlines()]
             responses = {value['id']: value for value in outputs if 'id' in value}
             self.assertTrue(responses['init']['ok'])
-            self.assertEqual(responses['init']['result']['version'], '0.3.17')
+            self.assertEqual(responses['init']['result']['version'], '0.3.19')
             self.assertFalse(responses['unknown']['ok'])
             self.assertTrue(responses['shutdown']['ok'])
             self.assertEqual(result.stderr, '')
             self.assertNotIn('key_b64', result.stdout)
+
+    def test_a_large_cleanup_request_is_answered_by_its_id(self):
+        # 2026-12-16: the cleanup request (every library id plus up to 5,000 kept ids) outgrew the old
+        # 64 KB line limit; the worker answered "Invalid NDJSON request" with no id, the app never
+        # matched it and paused sync for its 15-minute timeout, again and again.
+        with tempfile.TemporaryDirectory() as temp:
+            protect = [f'{index:08x}-0000-4000-8000-000000000000' for index in range(8000)]
+            lines = [json.dumps({'id': 'init', 'method': 'initialize', 'params': {'root': temp, 'key_b64': base64.b64encode(bytes(range(32))).decode()}}),
+                     json.dumps({'id': 'prune', 'method': 'prune_evidence', 'params': {'protect': protect}}),
+                     json.dumps({'id': 'shutdown', 'method': 'shutdown', 'params': {}})]
+            self.assertGreater(len(lines[1]), 300_000)
+            result = subprocess.run([sys.executable, '-I', '-u', str(ROOT / 'worker/main.py')], input='\n'.join(lines) + '\n', capture_output=True, text=True, timeout=60)
+            responses = {value.get('id'): value for value in map(json.loads, result.stdout.splitlines()) if 'event' not in value}
+            self.assertIn('prune', responses)
+            self.assertTrue(responses['prune']['ok'], responses['prune'])
+
+    def test_an_oversized_request_is_refused_by_its_id(self):
+        limit = __import__('main').MAX_LINE
+        line = json.dumps({'id': 'big', 'method': 'scan', 'params': {'pad': 'x' * limit}})
+        result = subprocess.run([sys.executable, '-I', '-u', str(ROOT / 'worker/main.py')], input=line + '\n', capture_output=True, text=True, timeout=60)
+        responses = [json.loads(value) for value in result.stdout.splitlines()]
+        self.assertEqual(responses, [{'id': 'big', 'ok': False, 'error': 'Request is too large'}])
 
     def test_malformed_input_redacted_protocol_error(self):
         result = subprocess.run([sys.executable, '-I', '-u', str(ROOT / 'worker/main.py')], input='not-json\n', capture_output=True, text=True, timeout=10)
         lines = [json.loads(line) for line in result.stdout.splitlines()]
         self.assertEqual(lines, [{'id': None, 'ok': False, 'error': 'Invalid NDJSON request'}])
         self.assertEqual(result.stderr, '')
+
+
+class QueueHangTests(unittest.IsolatedAsyncioTestCase):
+    """2026-12-16: one unexpected error while handling a queued item ended consume() for good; the next
+    pendant request then waited on queue.join() forever while holding the worker lock, and every later
+    request (status, cleanup, copy) queued behind it."""
+
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.worker = m.Worker(lambda *a: None)
+        self.worker.store = SimpleNamespace(directory=Path(self.temp.name))
+        self.worker.consumer = asyncio.create_task(self.worker.consume())
+
+    async def asyncTearDown(self):
+        self.worker.consumer.cancel()
+        try:
+            await self.worker.consumer
+        except (asyncio.CancelledError, Exception):
+            pass
+        self.temp.cleanup()
+
+    def faults(self):
+        path = Path(self.temp.name) / '.worker-faults.json'
+        return json.loads(path.read_text()) if path.exists() else []
+
+    async def test_audio_item_error_does_not_end_the_consumer(self):
+        cap = SimpleNamespace(failure=None)
+        self.worker.capture = cap
+        seen = []
+
+        def process(c, data):
+            seen.append(data)
+            if data == b'first':
+                raise RuntimeError('unexpected')
+        self.worker.process_notification = process
+        self.worker.queue.put_nowait((cap, b'first'))
+        self.worker.queue.put_nowait((cap, b'second'))
+        await asyncio.wait_for(self.worker.queue.join(), 2)
+        self.assertEqual(seen, [b'first', b'second'])
+        self.assertFalse(self.worker.consumer.done())
+        fault = self.faults()[-1]
+        self.assertEqual((fault['where'], fault['type']), ('consume', 'RuntimeError'))
+        self.assertNotIn('unexpected', json.dumps(fault))  # content-free: no message text
+
+    async def test_control_reply_error_does_not_end_the_consumer(self):
+        client = object()
+        self.worker.client = client
+        self.worker.control_future = asyncio.get_running_loop().create_future()
+        self.worker.control_parser = SimpleNamespace(push=lambda data: (_ for _ in ()).throw(KeyError('field')))
+        receipt = m.ControlReceipt(self.worker.control_future, client, self.worker.connection_epoch)
+        self.worker.queue.put_nowait((receipt, b'reply'))
+        await asyncio.wait_for(self.worker.queue.join(), 2)
+        self.assertFalse(self.worker.consumer.done())
+        self.assertIsInstance(self.worker.control_future.exception(), m.WorkerError)  # the request ends now, not at its timeout
+        self.assertEqual(self.faults()[-1]['type'], 'KeyError')
+
+    async def test_a_stopped_reader_is_restarted_before_a_request(self):
+        self.worker.consumer.cancel()
+        try:
+            await self.worker.consumer
+        except asyncio.CancelledError:
+            pass
+        self.worker.queue.put_nowait((None, b'left behind'))
+        await asyncio.wait_for(self.worker.drain_queue(), 3)
+        self.assertFalse(self.worker.consumer.done())
+        self.assertEqual(self.faults()[-1]['where'], 'consumer_restarted')
+
+    async def test_lock_holder_and_waiters_are_recorded_by_name(self):
+        path = Path(self.temp.name) / '.worker-busy.json'
+        inside = asyncio.Event()
+        release = asyncio.Event()
+
+        async def holder():
+            async with self.worker.held('get_device_status'):
+                inside.set()
+                await release.wait()
+
+        async def waiter():
+            async with self.worker.held('prune_evidence'):
+                pass
+        first = asyncio.create_task(holder())
+        await inside.wait()
+        second = asyncio.create_task(waiter())
+        await asyncio.sleep(0.01)
+        busy = json.loads(path.read_text())
+        self.assertEqual((busy['holder'], busy['waiting']), ('get_device_status', ['prune_evidence']))
+        release.set()
+        await asyncio.wait_for(asyncio.gather(first, second), 2)
+        busy = json.loads(path.read_text())
+        self.assertEqual((busy['holder'], busy['waiting']), (None, []))
+        self.assertFalse(self.worker.lock.locked())
+
+    async def test_a_reader_that_died_with_an_error_is_restarted_and_recorded(self):
+        self.worker.consumer.cancel()
+        try:
+            await self.worker.consumer
+        except asyncio.CancelledError:
+            pass
+
+        async def dies():
+            raise OSError('gone')
+        self.worker.consumer = asyncio.create_task(dies())
+        await asyncio.sleep(0)
+        self.worker.queue.put_nowait((None, b'left behind'))
+        await asyncio.wait_for(self.worker.drain_queue(), 3)
+        self.assertFalse(self.worker.consumer.done())
+        fault = self.faults()[-1]
+        self.assertEqual((fault['where'], fault['type']), ('consumer_restarted', 'OSError'))
+
+    async def test_request_does_not_wait_forever_for_a_stuck_queue(self):
+        self.worker.consumer.cancel()
+        try:
+            await self.worker.consumer
+        except asyncio.CancelledError:
+            pass
+        self.worker.consumer = asyncio.create_task(asyncio.sleep(60))  # alive, never drains
+        self.worker.client = SimpleNamespace(is_connected=True)
+        self.worker.queue.put_nowait((None, b'stuck'))
+        with patch.object(m, 'QUEUE_DRAIN_SECONDS', 0.1):
+            with self.assertRaises(m.WorkerError):
+                await asyncio.wait_for(self.worker.query_control('status', 1.0), 3)
+        self.assertEqual(self.faults()[-1]['where'], 'queue_drain')
 
 
 if __name__ == '__main__':
