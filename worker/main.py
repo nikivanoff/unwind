@@ -31,7 +31,7 @@ from health import inspect as inspect_health
 import pendant_crypto
 from bluetooth_diagnostics import classify as classify_bluetooth, message as bluetooth_message
 
-VERSION = '0.3.19'
+VERSION = '0.3.21'
 ARM_ROUNDS = 3  # SetServerPublicKey writes per connection when the GATT write fails.
 LIVE_ENCRYPTED_WARNING = 'The pendant sent encrypted audio that no key on this PC can unlock'
 # One request line; the same bound as the app's reply limit (electron/worker.cjs). Was 64 KB until
@@ -67,6 +67,8 @@ LEFTOVER_DELAY_SECONDS = 30  # start-up settles first; see resolve_leftovers
 # stuck queue held the lock forever and stopped every check (2026-12-16); see drain_queue.
 QUEUE_DRAIN_SECONDS = 15.0
 FAULT_FILE_ENTRIES = 20
+COPY_TRACE_COPIES = 10  # .copy-trace.json keeps the last 10 copies
+COPY_TRACE_PARTS = 300  # and at most 300 parts of each
 RESET_DEVICE_FIELD = 11  # ServerCommandMsg.reset_device (reboot)
 
 
@@ -139,6 +141,10 @@ class Capture:
     queue_overflows: int = 0
     queue_high_water: int = 0
     verification_ms: int = 0
+    # Per-part transfer trace (.copy-trace.json): counts and times only.
+    trace_parts: list = field(default_factory=list)
+    trace_part: dict = field(default_factory=dict)
+    trace_marks: tuple = (0, 0)  # gaps and overflows already attributed to a traced part
     # Snapshot pages deduplicated only against copies whose source lost
     # transport fragments: held, but never provable for release.
     transport_loss_pages: set = field(default_factory=set)
@@ -1149,6 +1155,8 @@ class Worker:
             cap.native_phase = 'notification_journal'
             now = time.monotonic()
             cap.journal.notification(data, at=now)  # Preserve ciphertext AND replay clock before parsing.
+            if cap.mode == 'stored':
+                self.trace_note(cap, now)
             cap.last_notification = now
             cap.notifications += 1
             cap.notification_bytes += len(data)
@@ -1847,6 +1855,7 @@ class Worker:
             raise StorageError('Cannot roll a stored source with pending fragments')
         if cap.part_index >= MAX_STORED_PARTS:
             raise StorageError('Stored part-count safety bound reached; encrypted evidence retained')
+        self.trace_close_part(cap)
         self.finalize_stored_part(cap)
         cap.part_index += 1
         cap.part_sid = str(uuid.uuid4())  # Root stays user supplied; children never are.
@@ -1889,6 +1898,58 @@ class Worker:
             return result
 
     def finish_stored(self, cap, reason, batch_disabled):
+        self.trace_close_part(cap)
+        try:
+            return self.finish_stored_inner(cap, reason, batch_disabled)
+        finally:
+            self.note_copy_trace(cap, reason)
+
+    def trace_note(self, cap, now):
+        """Count one received notification for the part being copied (never its content)."""
+        part = cap.trace_part
+        if not part:
+            part = cap.trace_part = {'first': now, 'last': now, 'startMs': int(time.time() * 1000), 'notes': 0, 'maxWait': 0.0,
+                                     'stalls': 0}
+        wait = now - part['last']
+        if wait > part['maxWait']:
+            part['maxWait'] = wait
+        if wait >= 1.0:
+            part['stalls'] += 1
+        part['last'] = now
+        part['notes'] += 1
+
+    def trace_close_part(self, cap):
+        # Losses since the previous close belong to this part, including those marked while the
+        # previous part was being sealed (the loop was busy: that is when overflows happen).
+        part, cap.trace_part = cap.trace_part, {}
+        lost, overflows = cap.gaps - cap.trace_marks[0], cap.queue_overflows - cap.trace_marks[1]
+        if (not part and not lost and not overflows) or len(cap.trace_parts) >= COPY_TRACE_PARTS:
+            return
+        cap.trace_marks = (cap.gaps, cap.queue_overflows)
+        seconds = part['last'] - part['first'] if part else 0.0
+        cap.trace_parts.append({'part': cap.part_index, 'startMs': part.get('startMs', int(time.time() * 1000)), 'seconds': round(seconds, 2),
+                                'notes': part.get('notes', 0), 'rate': round(part['notes'] / seconds, 1) if seconds > 0 else None,
+                                'lost': lost, 'overflows': overflows,
+                                'maxWait': round(part.get('maxWait', 0.0), 2), 'stalls': part.get('stalls', 0)})
+
+    def note_copy_trace(self, cap, reason):
+        """Append this copy's per-part transfer trace to .copy-trace.json (last COPY_TRACE_COPIES copies).
+        Times, counts and rates only, so a lossy copy shows when losses began (2026-12-16)."""
+        try:
+            path = self.store.directory / '.copy-trace.json'
+            try:
+                copies = json.loads(path.read_text())
+                copies = copies if isinstance(copies, list) else []
+            except Exception:
+                copies = []
+            copies.append({'at': int(time.time() * 1000), 'reason': reason, 'notes': cap.notifications, 'lost': cap.gaps,
+                           'overflows': cap.queue_overflows, 'queueHighWater': cap.queue_high_water,
+                           'verificationMs': cap.verification_ms, 'parts': cap.trace_parts})
+            path.write_text(json.dumps(copies[-COPY_TRACE_COPIES:]))
+        except Exception:
+            pass
+
+    def finish_stored_inner(self, cap, reason, batch_disabled):
         snap = cap.snapshot
         if snap is None:
             # No snapshot means no page was accepted into this journal: seal it too.

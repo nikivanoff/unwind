@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import random
 import sys
+import json
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -101,6 +102,20 @@ class PendantSimulatorTests(unittest.IsolatedAsyncioTestCase):
                 if worker.capture:
                     await worker.stop_capture('disconnect' if cut else 'idle')
 
+                # The per-copy transfer trace: one entry, counts that match what was sent, no content.
+                trace = json.loads((worker.store.directory / '.copy-trace.json').read_text())
+                self.assertEqual(len(trace), 1, f'seed {seed}')
+                sent = sum(1 for kind, _ in steps if kind != 'lost')
+                reported = max([e.get('data', {}).get('notifications', 0) for e in events if isinstance(e, dict) and isinstance(e.get('data'), dict)] + [0])
+                self.assertGreaterEqual(trace[0]['notes'], reported, f'seed {seed}: trace counts every processed notification')
+                self.assertLessEqual(trace[0]['notes'], sent + 1, f'seed {seed}: trace counts only what arrived (pages plus the status reply)')
+                self.assertEqual(sum(part['notes'] for part in trace[0]['parts']), trace[0]['notes'], f'seed {seed}: parts add up')
+                stopped = [e['data'] for e in events if isinstance(e, dict) and e.get('event') == 'capture_stopped']
+                if stopped:
+                    self.assertEqual(trace[0]['lost'], stopped[-1].get('gaps', 0), f'seed {seed}: trace losses equal the copy\'s gaps')
+                self.assertEqual(sum(part['lost'] for part in trace[0]['parts']), trace[0]['lost'], f'seed {seed}: part losses add up')
+                self.assertEqual(set(trace[0]['parts'][0]) if trace[0]['parts'] else set(),
+                                 set() if not trace[0]['parts'] else {'part', 'startMs', 'seconds', 'notes', 'rate', 'lost', 'overflows', 'maxWait', 'stalls'})
                 missing = [page for page in range(oldest, newest + 1) if page not in whole]
                 first_bad = missing[0] if missing else None
                 if first_bad is not None:

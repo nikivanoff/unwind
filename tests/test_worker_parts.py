@@ -1,4 +1,5 @@
 """Native-only multipart tests: actual synthetic Opus, encrypted files, mocked BLE."""
+import json
 import asyncio
 import base64
 import io
@@ -95,6 +96,12 @@ class StoredPartTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([x['missingInside'] for x in result['parts']], [0, 0, 0])
             self.assertEqual(result['missingAfterLastPage'], 0)
             self.assertEqual(result['unreadablePages'], 0)
+            # One trace entry per rotated part, in order, adding up to the copy (counts only).
+            trace = json.loads((self.worker.store.directory / '.copy-trace.json').read_text())[-1]
+            self.assertEqual([x['part'] for x in trace['parts']], [1, 2, 3])
+            self.assertEqual(sum(x['notes'] for x in trace['parts']), trace['notes'])
+            self.assertEqual((trace['lost'], trace['overflows']), (0, 0))
+            self.assertTrue(all(x['startMs'] > 0 and x['seconds'] >= 0 for x in trace['parts']))
             captures = [e['data'] for e in self.events if e.get('event') == 'capture']
             self.assertEqual([e['seconds'] for e in captures], sorted(e['seconds'] for e in captures))
             self.assertTrue(any(e['seconds'] > 600 for e in captures))
@@ -339,6 +346,11 @@ class StoredPartTests(unittest.IsolatedAsyncioTestCase):
         diagnostic = [e['data'] for e in self.events if e.get('event') == 'capture_diagnostic'][-1]
         self.assertEqual(diagnostic['queueOverflows'], cap.queue_overflows)
         self.assertIsInstance(diagnostic['verificationMs'], int)
+        # The trace tells PC-side overflow from radio loss: overflow counted, and on the part it hit.
+        trace = json.loads((self.worker.store.directory / '.copy-trace.json').read_text())[-1]
+        self.assertEqual(trace['overflows'], cap.queue_overflows)
+        self.assertEqual(sum(x['overflows'] for x in trace['parts']), cap.queue_overflows)
+        self.assertEqual(trace['queueHighWater'], self.worker.queue.maxsize)
         assert_release_stops_before(self, self.worker.store, 11)
         self.assertNotIn(7, self.client.writes)
 

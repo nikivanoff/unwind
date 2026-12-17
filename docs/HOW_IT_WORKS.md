@@ -239,6 +239,13 @@ for its 15-minute timeout over and over. `.worker-busy.json` names the request h
 waiting for it (`Worker.held`), and `.sync-status.json` lists the app's unanswered requests by name and age
 (`waiting`); names and times only.
 
+**Copy trace.** After every stored copy the worker appends a trace to `.copy-trace.json` (last 10 copies, 300 parts
+each): the stop reason, totals and, per 5-minute part, its start time, seconds, notifications received, rate, packets
+lost, queue overflows, longest wait between notifications and waits of 1 s or more (`Worker.trace_note`,
+`trace_close_part`, `note_copy_trace`). A part owns the losses since the previous part closed, including those marked
+while that part was sealed. Overflows or long waits at the losses mean the PC fell behind; a rate drop with neither
+means the radio link lost them. Times and counts only.
+
 **Damaged encrypted chunks.** `page_audio_and_encrypted`: once one encrypted chunk on a page authenticates with
 a key on this PC, the key is proven for that page. Any other chunk on it that fails, or decrypts to non-Opus, is
 pendant damage: skipped, the good audio kept, and the page counts as read (its exact bytes stay in the source). A

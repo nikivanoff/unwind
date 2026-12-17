@@ -100,7 +100,7 @@ Battery, charging, restarts, recording activity and the pendant's own log (with 
 - **Conversations:** how long a pause with nobody speaking starts a new capture (3 minutes by default).
 - **Protect recordings on the pendant:** encrypts new recordings on the pendant with a key only this PC holds. **Save the recovery key** somewhere safe; it is the only way to read those recordings on another PC.
 - **Limitless history:** imports your Limitless data export (.zip): conversations, reminders and Ask chats appear in Captures on the days they happened. The export has no audio.
-- **App preferences:** **Close to system tray** (on by default) keeps UnWind copying and recording after you close its window. The tray icon's menu has **Open UnWind**, **Sync now** and **Quit UnWind**.
+- **App preferences:** **Close to system tray** (on by default) keeps UnWind copying and recording after you close its window. The tray icon's menu has **Open UnWind**, **Sync now** and **Quit UnWind**. **Check for updates** (on by default) asks GitHub once a day for the newest release number and shows a notice when a newer UnWind is out; **See what's new** opens its GitHub release page, where you download it yourself. **Check now** checks at any time.
 - **MCP server (advanced):** lets other AI apps on this PC read your captures through a local, password-protected connection. Off by default.
 
 ## Export and import
@@ -131,6 +131,6 @@ Settings → Export and import:
 ## Privacy
 
 - Everything stays on this PC. Recordings, transcripts, chats and settings are encrypted at rest with a key protected by your Windows account.
-- Transcription and AI run locally. Downloads of larger models happen only after you agree, from pinned sources, with checksums verified.
+- Transcription and AI run locally. The update check reads only the newest release number from GitHub and sends nothing about you; turn it off in Settings → App preferences. Downloads of larger models happen only after you agree, from pinned sources, with checksums verified.
 - Exports and downloads you choose to save are unencrypted copies; store them carefully.
 - UnWind is independent software and is not affiliated with Limitless.

@@ -19,6 +19,7 @@ const backup=require('./backup.cjs');
 const guide=require('./guide.cjs');
 const calendar=require('./calendar.cjs');
 const calendarSync=require('./calendar_sync.cjs');
+const {createUpdateChecker}=require('./updates.cjs');
 // Read once (a new calendar-oauth.json takes effect after a restart).
 let calendarConfigCache=null;
 const calendarConfig=()=>{if(!calendarConfigCache){try{calendarConfigCache=calendarSync.loadConfig(calendarSync.configPaths({packaged:app.isPackaged,resourcesPath:process.resourcesPath,userData:app.getPath('userData')}));}catch{calendarConfigCache={};}}return calendarConfigCache;};
@@ -130,6 +131,7 @@ let encryption={...ENCRYPTION_OFF};
 let transcription={busy:false,sessionId:null,progress:0,automatic:false};
 let runtime={ready:false,version:'',error:'Starting the local runtime…',platform:process.platform,packaged:app.isPackaged,capabilities:{storage:false,ble:false,capture:false,transcription:false},dependencies:[],coreError:'',transcriptionError:'',coreStage:'',transcriptionStage:''};
 let notices=[];
+let updates=null; // the daily check for a newer public release (electron/updates.cjs)
 const MAX_IMPORT=50*1024*1024;
 // Size of the audio folder for Settings → Storage. Summing thousands of files took
 // ~260 ms on every state update (3,569 files, 2026-12-02) and starved the main process
@@ -156,7 +158,7 @@ function snapshot() {
   try{const h=history?.summary();if(h)historySummary={conversations:h.conversations||0,reminders:h.reminders||0,chats:h.chats||0,importedAt:h.importedAt||null,days:h.days||{}};}catch{historySummary={error:'Imported Limitless history could not be opened. Nothing was changed.'};}
   dropStaleDuplicateScan();
   const {list:conversations,stats:conversationStats}=currentConversations();
-  return {appVersion:app.getVersion(),meeting:meetingRecorder?.snapshot()||{active:false},micFault:micStatus?.fault?{...micStatus,restartedAt:micRestart}:null,pendant:pendantVitals||pendantContact?{...(pendantVitals||{heardMs:null}),contactMs:pendantContact}:null,telemetryBackfill,lastAutoFree,mcp:assistant?.mcpSnapshot()||null,semantic:semanticIndex?.status()||null,llmEngine:llmEngine?{...llmEngine.snapshot(),choice:engineChoice(library?.settings||{})}:null,transcriptionHardware,modelInstall,sessions,conversations,conversationStats,backupProgress,calendar:library?{...calendar.snapshot(library),providers:Object.fromEntries(Object.keys(calendarSync.PROVIDERS).map(p=>[p,{label:calendarSync.PROVIDERS[p].label,configured:!!calendarConfig()[p]?.clientId}])),syncing:calendarSyncing}:null,categories:library?categories.snapshot(library):{list:[],byCapture:{}},duplicateScan,historySummary,historyImport,ai:aiQueue?.snapshot()||null,settings,autoSync:polling?.snapshot(),autoTranscription:autoTranscription?.snapshot(),runtime:{...runtime,starting:runtimeStarting,transcriptionStarting},device,encryption,capture,transcription,storage:{encrypted:!!vault,location:root||'',bytes},notices};
+  return {appVersion:app.getVersion(),meeting:meetingRecorder?.snapshot()||{active:false},micFault:micStatus?.fault?{...micStatus,restartedAt:micRestart}:null,pendant:pendantVitals||pendantContact?{...(pendantVitals||{heardMs:null}),contactMs:pendantContact}:null,telemetryBackfill,lastAutoFree,mcp:assistant?.mcpSnapshot()||null,semantic:semanticIndex?.status()||null,llmEngine:llmEngine?{...llmEngine.snapshot(),choice:engineChoice(library?.settings||{})}:null,transcriptionHardware,modelInstall,sessions,conversations,conversationStats,backupProgress,calendar:library?{...calendar.snapshot(library),providers:Object.fromEntries(Object.keys(calendarSync.PROVIDERS).map(p=>[p,{label:calendarSync.PROVIDERS[p].label,configured:!!calendarConfig()[p]?.clientId}])),syncing:calendarSyncing}:null,categories:library?categories.snapshot(library):{list:[],byCapture:{}},duplicateScan,historySummary,historyImport,ai:aiQueue?.snapshot()||null,update:updates?.snapshot()||null,settings,autoSync:polling?.snapshot(),autoTranscription:autoTranscription?.snapshot(),runtime:{...runtime,starting:runtimeStarting,transcriptionStarting},device,encryption,capture,transcription,storage:{encrypted:!!vault,location:root||'',bytes},notices};
 }
 // Conversations are rebuilt only when something they are derived from changes:
 // recordings (ids, timing, transcripts, titles), tombstones, AI results or the gap.
@@ -1646,6 +1648,9 @@ const operations={
   },
   async calendarDisconnect(args){const c=calendar.ensure(library);c.accounts=c.accounts.filter(a=>a.id!==args?.accountId);c.events=c.events.filter(e=>e.accountId!==args?.accountId);persist();return snapshot();},
   async calendarSyncNow(){await syncCalendars();return snapshot();},
+  // Check now, and the newer release's GitHub page (a link built from the checked version only).
+  async checkForUpdates(){if(!updates)throw new Error('Update checks are not available here.');await updates.check();return snapshot();},
+  async openUpdatePage(){const url=updates?.snapshot().url||'';if(!url)throw new Error('No newer version is known.');await shell.openExternal(url);return {opened:true};},
   // Meeting links open in the person's browser; only https links.
   async openMeetingLink(args){const url=String(args?.url||'');if(!/^https:\/\/[^\s]+$/i.test(url)||url.length>2000)throw new Error('That is not a meeting link.');await shell.openExternal(url);return {opened:true};},
   async getHistoryMonth(args){
@@ -1708,6 +1713,7 @@ const operations={
     if(args.language!==undefined){if(typeof args.language!=='string'||!/^$|^[a-z]{2,3}$/.test(args.language))throw new Error('Choose a supported language code.');library.settings.language=args.language;}
     if(args.closeToTray!==undefined){if(typeof args.closeToTray!=='boolean')throw new Error('Invalid tray setting.');library.settings.closeToTray=args.closeToTray;}
     if(args.autoConnect!==undefined){if(typeof args.autoConnect!=='boolean')throw new Error('Invalid reconnect setting.');library.settings.autoConnect=args.autoConnect;}
+    if(args.updateCheck!==undefined){if(typeof args.updateCheck!=='boolean')throw new Error('Invalid update setting.');library.settings.updateCheck=args.updateCheck;if(args.updateCheck)void updates?.check();}
     if(args.autoSync!==undefined){library.settings.autoSync=args.autoSync;if(args.autoSync)polling?.resume();}
     if(args.autoSyncMinutes!==undefined)library.settings.autoSyncMinutes=args.autoSyncMinutes;
     if(args.autoFreePendant!==undefined)library.settings.autoFreePendant=args.autoFreePendant;
@@ -1745,7 +1751,7 @@ function updateTray(){
     {label:'Quit UnWind',click:()=>{quitting=true;app.quit();}}]));
 }
 async function shutdown(){
-  if(shuttingDown)return;shuttingDown=true;if(backfillTimer){clearTimeout(backfillTimer);backfillTimer=null;}
+  if(shuttingDown)return;shuttingDown=true;updates?.stop();if(backfillTimer){clearTimeout(backfillTimer);backfillTimer=null;}
   try{meetingRecorder?.stop('quit');}catch{}
   try{assistant?.stopAll();await assistant?.stopMcp(false);}catch{}  // seal the PC recording in memory before anything closes
   try{if(semanticTimer)clearTimeout(semanticTimer);semanticIndex?.stop();await semanticIndex?.running;semanticIndex?.save();}catch{}
@@ -1788,6 +1794,8 @@ app.whenReady().then(async()=>{
     if(library.settings.autoTranscribe===undefined)library.settings.autoTranscribe=true;
     upgradeSyncDefault(library.settings);
     upgradeTrayDefault(library.settings);
+    // Never from the isolated test harness: it must not reach the network.
+    if(!testRoot){updates=createUpdateChecker({currentVersion:app.getVersion(),enabled:()=>library?.settings?.updateCheck!==false,onChange:()=>broadcast()});updates.start();}
     // Paths saved before the data folder moved (Pendant Local -> UnWind, 0.3.0) and the
     // recordings whose transcription failed only because of that (electron/data_folder.cjs).
     if(dataFolder)require('./data_folder.cjs').repairAfterMove(library,{base:path.dirname(dataFolder.dir)});

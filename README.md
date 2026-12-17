@@ -8,8 +8,8 @@ over Bluetooth, transcribes them on your computer, and lets you browse, search a
 day.
 
 It is free and open source. No account, no subscription, no cloud: your recordings never leave your PC. (The only
-network use is downloading AI models and the AI engine when you choose to, and calendar sync if you connect a
-calendar.) It
+network use is downloading AI models and the AI engine when you choose to, calendar sync if you connect a
+calendar, and a daily check of GitHub for a newer release, which you can turn off.) It
 was made by a Limitless owner who didn't want to lose the habit (or the pendant), and it's shared for everyone
 else in the same boat. **It is given away as is, with no support:** please read
 [free, as is, no support](#please-read-first-free-as-is-no-support) before you rely on it. The name
